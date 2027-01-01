@@ -188,6 +188,7 @@ fn a_write_cut_short_can_be_restored() {
 #[test]
 fn a_backup_is_made_compared_and_restored() {
     let mut open = Open::new();
+    open.see("DPI do perfil 1");
     let before = open.memory();
     open.press("label:Backup");
     open.press("text:Salvar backup");
