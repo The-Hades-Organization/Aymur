@@ -4,23 +4,20 @@ Configura o mouse Redragon M602-RGB (USB `04d9:fc38`) no Linux: DPI, cor, brilho
 
 O nome é o de uma das duas clavas que Kothar, o artesão divino de Ugarit, faz e batiza para Baal: a que vence o mar. É uma ferramenta ajustada para quem a usa.
 
-## Rodar
+## Instalar
 
 Precisa de Rust 1.97 ou mais novo e do GTK 4 com os arquivos de desenvolvimento. Só Linux.
 
-Uma vez, para abrir o mouse sem sudo (depois, reconecte o mouse):
-
 ```sh
-sudo scripts/install-access.sh
+scripts/install.sh                # compila e instala; rode de novo para atualizar
+sudo scripts/install-access.sh    # uma vez: abre o mouse sem sudo. Depois, reconecte o mouse
 ```
 
-Com a regra, qualquer programa da sua sessão também pode configurar o mouse.
+Depois é só `aymur`, em qualquer pasta, ou o Aymur no menu de aplicativos. O instalador põe o programa em `~/.local/bin` e, se essa pasta não estiver no `PATH`, a acrescenta à configuração do seu shell (fish, zsh ou bash). `scripts/install.sh --remove` desfaz a instalação e mantém os backups.
 
-```sh
-cd nsh && cargo run --release
-```
+Com a regra de acesso, qualquer programa da sua sessão também pode configurar o mouse.
 
-Para conhecer sem mexer no mouse:
+Para conhecer sem mexer no mouse: `AYMUR_SAMPLE=1 aymur`. Direto do código, sem instalar:
 
 ```sh
 cd nsh && AYMUR_SAMPLE=1 cargo run --release
