@@ -1,9 +1,11 @@
 [package]
 name = "aymur-core"
+description = "Protocol, writing rules and backups of Aymur, for the Redragon M602-RGB mouse on Linux"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
 license.workspace = true
+repository.workspace = true
 publish.workspace = true
 
 [dependencies]

@@ -1,8 +1,10 @@
 [package]
 name = "aymur"
+description = "Sets the DPI and the light of the Redragon M602-RGB mouse on Linux"
 version = "0.1.0"
 edition = "2024"
 license = "MIT"
+repository = "https://github.com/The-Hades-Organization/Aymur"
 publish = false
 
 # Apart from the workspace of the crates, with its own lock file, as Native Shell wants it.

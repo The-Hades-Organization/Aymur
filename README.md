@@ -1,73 +1,101 @@
 <p align="center">
-  <img src="assets/banner.svg" alt="Aymur: ajuste seu Redragon Griffin no Linux. Projeto independente. DPI, cor e luz do M602-RGB, com backup." width="100%">
+  <img src="assets/banner-en.svg" alt="Aymur: set up your Redragon Griffin on Linux. Independent project. DPI, color and light of the M602-RGB, with backup." width="100%">
 </p>
 
 # Aymur
 
-Aplicativo independente que ajusta o mouse Redragon Griffin (M602-RGB, USB `04d9:fc38`) no Linux: DPI, cor, brilho e modo da luz, com backup e restauração. Feito em Rust, em português.
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+![Rust 1.97+](https://img.shields.io/badge/rust-1.97%2B-orange.svg)
+![Linux](https://img.shields.io/badge/platform-Linux-informational.svg)
 
-O nome é o de uma das duas clavas que Kothar, o artesão divino de Ugarit, faz e batiza para Baal: a que vence o mar. É uma ferramenta ajustada para quem a usa.
+**English** · [Português (Brasil)](README.pt-BR.md)
 
-## Instalar
+Aymur sets the DPI and the RGB light of the Redragon M602 Griffin gaming mouse (M602-RGB, USB `04d9:fc38`) on Linux. It is an unofficial desktop app in Rust: it saves a backup before each change, and reads the whole mouse again after it.
 
-Precisa de Rust 1.97 ou mais novo e do GTK 4 com os arquivos de desenvolvimento. Só Linux.
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="assets/screenshot-dark.png">
+    <img src="assets/screenshot-light.png" alt="The main screen: a drawing of the mouse, the five DPI levels of the active profile and a ruler to choose the DPI." width="800">
+  </picture>
+</p>
+
+> [!NOTE]
+> The screens are in Brazilian Portuguese only, for now.
+
+## Is this your mouse?
 
 ```sh
-scripts/install.sh                # compila e instala; rode de novo para atualizar
-sudo scripts/install-access.sh    # uma vez: abre o mouse sem sudo. Depois, reconecte o mouse
+lsusb -d 04d9:fc38
 ```
 
-Depois é só `aymur`, em qualquer pasta, ou o Aymur no menu de aplicativos. O instalador põe o programa em `~/.local/bin` e, se essa pasta não estiver no `PATH`, a acrescenta à configuração do seu shell (fish, zsh ou bash). `scripts/install.sh --remove` desfaz a instalação e mantém os backups.
+If this prints a line, the USB id is the one Aymur opens. Before writing, it also checks that it understands the whole memory of the mouse, and refuses to write if it does not. Other tools list this id as M607.
 
-Com a regra de acesso, qualquer programa da sua sessão também pode configurar o mouse.
+## What it does
 
-Para conhecer sem mexer no mouse: `AYMUR_SAMPLE=1 aymur`. Direto do código, sem instalar:
-
-```sh
-cd nsh && AYMUR_SAMPLE=1 cargo run --release
-```
-
-## Como grava
-
-1. Lê o mouse inteiro e só continua se reconhecer tudo.
-2. Salva um backup do estado atual.
-3. Grava só o que foi pedido, sempre com o mesmo valor nos dois eixos.
-4. Lê tudo de novo e avisa se algo além do pedido mudou.
-5. Depois de reconectar o cabo, compara para provar que ficou salvo.
-
-Fechar a janela ou apertar Ctrl+C no meio espera a gravação terminar. `kill -9` e falta de energia, não.
-
-Os backups ficam em `~/m602-dpi-backups`, no mesmo formato e com a mesma trava do programa de terminal `m602-dpi`.
-
-## Onde está cada coisa
-
-| Pasta | O que é |
+| | |
 |---|---|
-| `crates/aymur-core` | protocolo, regras de gravação, backups e escolhas da tela. Sem interface |
-| `nsh` | o aplicativo, com [Native Shell](https://nsh.dev). Tem o próprio `Cargo.lock` |
-| `nsh/theme.json` | todas as cores, claro e escuro |
-| `docs/PROTOCOL.md` | o que se sabe do mouse, separado em medido e suposto |
+| DPI | each of the five levels of the active profile, from 100 to 4300, and 7200 |
+| Light | color, brightness and mode: fixed, breathing, rainbow, wave or off |
+| Backup | saved before every change; compare with the mouse or restore at any time |
+| Profiles | all five side by side, with buttons and report rate (read only) |
 
-## Testar
+The settings stay in the mouse, so they work on any computer, without Aymur running.
+
+## Install
+
+You need [rustup](https://rustup.rs), which brings the Rust version the project uses, and GTK 4.14 or newer with its development files (`libgtk-4-dev` and `libudev-dev` on Debian and Ubuntu, `gtk4` on Arch).
 
 ```sh
-cargo test             # regras
-cd nsh && cargo test   # interface, sem abrir janela, e contraste das cores
+git clone https://github.com/The-Hades-Organization/Aymur
+cd Aymur
+scripts/install.sh                # builds and installs; run it again to update
+sudo scripts/install-access.sh    # once: opens the mouse without sudo. Then replug the mouse
 ```
 
-`scripts/screen.mjs 0 perfil.png --dark` tira a foto de uma aba sem abrir janela.
+Then run `aymur` in any folder, or open Aymur from the applications menu. The installer puts the program in `~/.local/bin` and, if that folder is not on your `PATH`, adds it to the configuration of your shell (fish, zsh or bash). `scripts/install.sh --remove` uninstalls it and keeps the backups.
 
-## Limites
+With the access rule, any program in your session can also set up the mouse.
 
-- Grava na memória do mouse por um caminho não oficial. Há risco de mau funcionamento, e a fabricante pode recusar a garantia. Use por sua conta.
-- Muda só o perfil ativo. Botões, taxa de envio, velocidade da luz e ligar ou desligar níveis aparecem, mas não são alterados.
-- O DPI é estimado pela escala dos códigos de fábrica; não foi medido.
-- Só este modelo. Outros da mesma família têm endereços parecidos, e o Aymur não os abre.
+To try it without a mouse: `AYMUR_SAMPLE=1 aymur`.
 
-## Créditos e licença
+## How it writes
 
-O protocolo foi entendido com a ajuda do [mouse_m908](https://github.com/dokutan/mouse_m908) (GPL-3.0), de capturas USB publicadas na [issue 25](https://github.com/dokutan/mouse_m908/issues/25) dele e de leituras no próprio mouse. Nenhum código dele foi incluído.
+1. It reads the whole mouse, and goes on only if it recognizes everything.
+2. It saves a backup of the current state.
+3. It writes only what you asked for, always with the same value on both axes.
+4. It reads everything again and warns if anything else changed.
+5. After you replug the cable, it compares again to prove that the change stayed.
 
-Projeto independente, sem vínculo, patrocínio ou aprovação da Redragon. Redragon e Griffin são citados só para indicar compatibilidade; as marcas são de seus donos.
+Closing the window or pressing Ctrl+C halfway waits for the write to finish. `kill -9` and a power cut do not.
 
-Código sob a licença [MIT](LICENSE). Fontes: Commissioner, no app (`nsh/assets/fonts/OFL.txt`), e Marcellus SC, no nome do banner, ambas com licença OFL.
+Backups are in `~/m602-dpi-backups`.
+
+## Limits
+
+- It writes to the memory of the mouse in an unofficial way. The mouse may malfunction, and the manufacturer may refuse the warranty. Use it at your own risk.
+- It changes only the active profile. Buttons, report rate, light speed and turning levels on or off are shown, but not changed.
+- The DPI is estimated from the scale of the factory codes; it was not measured.
+- This model only. Others of the same family have similar addresses, and Aymur does not open them.
+
+## Where things are
+
+| Folder | What it is |
+|---|---|
+| `crates/aymur-core` | protocol, writing rules, backups and the choices of the screen. No interface |
+| `nsh` | the app, with [Native Shell](https://nsh.dev). It has its own `Cargo.lock` |
+| `nsh/theme.json` | every color, light and dark |
+| [`docs/PROTOCOL.md`](docs/PROTOCOL.md) | the HID protocol of the mouse, split into measured and assumed |
+
+How to run the tests and send a change is in [CONTRIBUTING.md](CONTRIBUTING.md). What changed is in [CHANGELOG.md](CHANGELOG.md).
+
+## The name
+
+In the myths of Ugarit, in ancient Syria, the craftsman god Kothar makes two clubs for Baal and names each one. Aymur is the one that beats the sea.
+
+## Credits and license
+
+The protocol was understood with the help of [mouse_m908](https://github.com/dokutan/mouse_m908) (GPL-3.0), of USB captures published in its [issue 25](https://github.com/dokutan/mouse_m908/issues/25), and of readings of a real mouse. None of its code is included.
+
+Independent project, not affiliated with, sponsored or approved by Redragon. Redragon and Griffin are mentioned only to say what it works with; the trademarks belong to their owners.
+
+The code is under the [MIT](LICENSE) license. Fonts: Commissioner in the app (`nsh/assets/fonts/OFL.txt`) and Marcellus SC in the name on the banner, both under the OFL.
