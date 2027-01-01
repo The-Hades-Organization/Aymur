@@ -26,6 +26,10 @@ Light modes: `01 02` fixed, `01 04` breathing, `01 08` rainbow, `02 00` wave, `0
 
 DPI codes: 37.5 per unit of the low byte, times 1, 2 or 4 by the high byte. Factory: 800 `15`, 1200 `20`, 1600 `2b`, 2400 `3f`, 7200 `30 02`.
 
+## Where it comes from
+
+The commands, the map and the factory DPI codes started from [mouse_m908](https://github.com/dokutan/mouse_m908) (GPL-3.0), which names this USB id M607, and were then checked against a real mouse as listed below. No code of it is here.
+
 ## Measured on a real mouse
 
 - The header of the replies, the bytes of every setting, and that two whole readings agree.
@@ -34,6 +38,6 @@ DPI codes: 37.5 per unit of the low byte, times 1, 2 or 4 by the high byte. Fact
 ## Assumed
 
 - The names of light modes and buttons come from the tables of `mouse_m908`, for sibling models.
-- The commits of a restore (`2 10`, `10`, `1`, `4 1 2 8`) and of a light (`4`) come from captures of the original software on a sibling.
+- The commits of a restore (`2 10`, `10`, `1`, `4 1 2 8`) and of a light (`4`) come from USB captures of the original software, published in [issue 25](https://github.com/dokutan/mouse_m908/issues/25) of `mouse_m908`.
 - The scale of DPI between the factory codes.
 - An axis at zero stops the movement on a sibling, so both axes are always written the same.

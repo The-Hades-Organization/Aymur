@@ -28,7 +28,7 @@ cat > "$entry" <<END
 [Desktop Entry]
 Type=Application
 Name=Aymur
-Comment=Suporte ao mouse Redragon Griffin
+Comment=Ajusta o mouse Redragon Griffin (não oficial)
 Exec="$bin/aymur"
 Icon=dev.hades.aymur
 Categories=Settings;HardwareSettings;

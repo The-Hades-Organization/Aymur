@@ -1,10 +1,10 @@
 <p align="center">
-  <img src="assets/banner.svg" alt="Aymur: suporte ao mouse Redragon Griffin no Linux. Ajuste o DPI, a cor e a luz do M602-RGB, com backup." width="100%">
+  <img src="assets/banner.svg" alt="Aymur: ajuste seu Redragon Griffin no Linux. Projeto independente. DPI, cor e luz do M602-RGB, com backup." width="100%">
 </p>
 
 # Aymur
 
-Suporte ao mouse Redragon Griffin (M602-RGB, USB `04d9:fc38`) no Linux: ajuste DPI, cor, brilho e modo da luz, com backup e restauração. Aplicativo de computador em Rust, em português.
+Aplicativo independente que ajusta o mouse Redragon Griffin (M602-RGB, USB `04d9:fc38`) no Linux: DPI, cor, brilho e modo da luz, com backup e restauração. Feito em Rust, em português.
 
 O nome é o de uma das duas clavas que Kothar, o artesão divino de Ugarit, faz e batiza para Baal: a que vence o mar. É uma ferramenta ajustada para quem a usa.
 
@@ -59,8 +59,15 @@ cd nsh && cargo test   # interface, sem abrir janela, e contraste das cores
 
 ## Limites
 
+- Grava na memória do mouse por um caminho não oficial. Há risco de mau funcionamento, e a fabricante pode recusar a garantia. Use por sua conta.
 - Muda só o perfil ativo. Botões, taxa de envio, velocidade da luz e ligar ou desligar níveis aparecem, mas não são alterados.
 - O DPI é estimado pela escala dos códigos de fábrica; não foi medido.
 - Só este modelo. Outros da mesma família têm endereços parecidos, e o Aymur não os abre.
 
-Sem vínculo com a fabricante. Fontes: Commissioner, no app (`nsh/assets/fonts/OFL.txt`), e Marcellus SC, no nome do banner, ambas com licença OFL.
+## Créditos e licença
+
+O protocolo foi entendido com a ajuda do [mouse_m908](https://github.com/dokutan/mouse_m908) (GPL-3.0), de capturas USB publicadas na [issue 25](https://github.com/dokutan/mouse_m908/issues/25) dele e de leituras no próprio mouse. Nenhum código dele foi incluído.
+
+Projeto independente, sem vínculo, patrocínio ou aprovação da Redragon. Redragon e Griffin são citados só para indicar compatibilidade; as marcas são de seus donos.
+
+Código sob a licença [MIT](LICENSE). Fontes: Commissioner, no app (`nsh/assets/fonts/OFL.txt`), e Marcellus SC, no nome do banner, ambas com licença OFL.
