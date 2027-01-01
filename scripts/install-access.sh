@@ -5,4 +5,4 @@ set -eu
 echo 'KERNEL=="hidraw*", SUBSYSTEM=="hidraw", ATTRS{idVendor}=="04d9", ATTRS{idProduct}=="fc38", TAG+="uaccess"' \
   > /etc/udev/rules.d/70-m602.rules
 udevadm control --reload
-echo "Pronto: desplugue e plugue o mouse."
+echo "Done: unplug the mouse and plug it back in. / Pronto: desplugue e plugue o mouse."

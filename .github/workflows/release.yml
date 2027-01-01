@@ -1,0 +1,147 @@
+name: Release
+
+# Publishes only on the push of a v* tag. In a PR that touches this, and when started by hand, it builds and checks.
+on:
+  push:
+    tags: ['v*']
+  pull_request:
+    paths:
+      - .github/workflows/release.yml
+      - scripts/package.sh
+      - scripts/release-notes.sh
+      - scripts/install.sh
+      - nsh/Cargo.toml
+      - nsh/Cargo.lock
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  CARGO_TERM_COLOR: always
+  CARGO_INCREMENTAL: 0
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Build (x86_64 Linux)
+    timeout-minutes: 45
+    # The oldest Ubuntu with GTK 4.14. The binary needs its glibc (2.39) or newer.
+    runs-on: ubuntu-24.04
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@v7
+      - name: Version, checked against the tag and the changelog
+        id: version
+        env:
+          TAG: ${{ github.ref_type == 'tag' && github.ref_name || '' }}
+        run: |
+          version="$(sed -n '/^\[package\]/,/^\[/{s/^version = "\(.*\)"/\1/p}' nsh/Cargo.toml)"
+          echo "tag=$TAG version=$version"
+          test -n "$version"
+          if [ -n "$TAG" ]; then
+            test "$TAG" = "v$version" || { echo "::error::the tag $TAG is not v$version"; exit 1; }
+          fi
+          scripts/release-notes.sh "$version"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+      - run: sudo apt-get update -q && sudo apt-get install -yq --no-install-recommends libgtk-4-dev libudev-dev
+      # No cache: the release comes only from the code of the tag.
+      - run: cargo build --release --locked
+        working-directory: nsh
+      - run: scripts/package.sh
+      - name: Libraries and glibc that the binary needs
+        run: |
+          readelf -d nsh/target/release/aymur | grep NEEDED
+          echo "glibc: $(objdump -T nsh/target/release/aymur | grep -oE 'GLIBC_[0-9.]+' | sort -Vu | tail -1)"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: aymur
+          path: dist/
+          if-no-files-found: error
+
+  check:
+    name: Check on a clean Ubuntu 24.04
+    needs: build
+    timeout-minutes: 15
+    runs-on: ubuntu-latest
+    container: ubuntu:24.04
+    defaults:
+      run:
+        shell: bash
+    env:
+      VERSION: ${{ needs.build.outputs.version }}
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: aymur
+          path: dist
+      # The same packages as the README ("Install").
+      - name: Run time libraries
+        run: |
+          apt-get update -q
+          apt-get install -qy --no-install-recommends libgtk-4-1 libudev1 xvfb xauth
+      - name: Checksum, and install as a person without Rust would
+        run: |
+          cd dist
+          sha256sum --check SHA256SUMS
+          tar -xzf "aymur-$VERSION-x86_64-linux.tar.gz"
+          ldd "aymur-$VERSION-x86_64-linux/aymur" | tee ldd.txt
+          if grep 'not found' ldd.txt; then exit 1; fi
+          useradd --create-home --shell /bin/bash person
+          cp -r "aymur-$VERSION-x86_64-linux" /home/person/aymur
+          chown -R person: /home/person/aymur
+          su - person -c 'aymur/scripts/install.sh'
+          test "$(su - person -c '.local/bin/aymur --version')" = "aymur $VERSION"
+          test -f /home/person/.local/share/applications/dev.hades.aymur.desktop
+      - name: The app opens with the sample mouse (virtual X11)
+        run: |
+          # 124: still open when the time ran out.
+          code=0
+          su - person -c 'AYMUR_SAMPLE=1 GDK_BACKEND=x11 xvfb-run -a timeout 15 .local/bin/aymur' > app.log 2>&1 || code=$?
+          cat app.log
+          echo "code $code"
+          test "$code" = 124
+          if grep -i panicked app.log; then exit 1; fi
+      - name: Uninstall
+        run: |
+          su - person -c 'aymur/scripts/install.sh --remove'
+          test ! -e /home/person/.local/bin/aymur
+
+  publish:
+    name: Release on GitHub
+    if: github.event_name == 'push' && github.ref_type == 'tag'
+    needs: [build, check]
+    timeout-minutes: 10
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      TAG: ${{ github.ref_name }}
+      VERSION: ${{ needs.build.outputs.version }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          name: aymur
+          path: dist
+      # gh creates a draft, uploads the files and only then publishes. If it stops halfway, the draft is left: running
+      # again deletes it and starts over. A published version never has its files replaced.
+      - name: Publish
+        run: |
+          # Only "release not found" means that it does not exist; any other API error stops here.
+          draft="$(gh release view "$TAG" --json isDraft --jq .isDraft 2> error.txt)" \
+            || grep -q 'release not found' error.txt || { cat error.txt; exit 1; }
+          case "$draft" in
+            false) echo "::error::$TAG is already published; release a new version"; exit 1 ;;
+            true) gh release delete "$TAG" --yes ;;
+          esac
+          scripts/release-notes.sh "$VERSION" > notes.md
+          extra=()
+          case "$VERSION" in *-*) extra+=(--prerelease) ;; esac
+          gh release create "$TAG" dist/*.tar.gz dist/SHA256SUMS --title "Aymur $VERSION" --notes-file notes.md --verify-tag "${extra[@]}"
+          test "$(gh release view "$TAG" --json isDraft,assets --jq '"\(.isDraft) \(.assets | length)"')" = "false 2"
