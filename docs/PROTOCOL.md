@@ -16,7 +16,7 @@ A read answers `id 08 lo hi n 00 fa fa` and `n` bytes, where the address is `(0x
 | Address | What |
 |---|---|
 | `0x2c` | active profile, 0 to 4 |
-| `0x32`, `34`, `36`, `38`, `3a` | report rate of each profile: 1, 2, 4, 8 for 1000, 500, 250, 125 Hz |
+| `0x32`, `34`, `36`, `38`, `3a` | polling rate of each profile: 1, 2, 4, 8 for 1000, 500, 250, 125 Hz |
 | `0x42`, `0x102`, `0x1b2`, `0x262`, `0x312` | level in use, zero, and five levels of `on Xlo Xhi Ylo Yhi spare` |
 | `0x82`, `0x142`, `0x1f2`, `0x2a2`, `0x352` | buttons, 4 bytes each, at +0, 4, 8, 12, 16, 20, 28, 40, 44 |
 | `0x449 + 8p` | red, green, blue, mode, speed, mode, brightness |

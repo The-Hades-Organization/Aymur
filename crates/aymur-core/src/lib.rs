@@ -4,6 +4,7 @@ pub mod backup;
 pub mod desk;
 pub mod device;
 pub mod error;
+pub mod lang;
 pub mod link;
 pub mod memory;
 pub mod ops;

@@ -14,13 +14,10 @@ Aymur sets the DPI and the RGB light of the Redragon M602 Griffin gaming mouse (
 
 <p align="center">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="assets/screenshot-dark.png">
-    <img src="assets/screenshot-light.png" alt="The main screen: a drawing of the mouse, the five DPI levels of the active profile and a ruler to choose the DPI." width="800">
+    <source media="(prefers-color-scheme: dark)" srcset="assets/screenshot-dark-en.png">
+    <img src="assets/screenshot-light-en.png" alt="The main screen: a drawing of the mouse, the five DPI levels of the active profile and a ruler to choose the DPI." width="800">
   </picture>
 </p>
-
-> [!NOTE]
-> The screens are in Brazilian Portuguese only, for now.
 
 ## Is this your mouse?
 
@@ -37,18 +34,19 @@ If this prints a line, the USB id is the one Aymur opens. Before writing, it als
 | DPI | each of the five levels of the active profile, from 100 to 4300, and 7200 |
 | Light | color, brightness and mode: fixed, breathing, rainbow, wave or off |
 | Backup | saved before every change; compare with the mouse or restore at any time |
-| Profiles | all five side by side, with buttons and report rate (read only) |
+| Profiles | all five side by side, with buttons and polling rate (read only) |
+| Language | English or Brazilian Portuguese, changed at the top of the window |
 
 The settings stay in the mouse, so they work on any computer, without Aymur running.
 
 ## Install
 
-You need [rustup](https://rustup.rs), which brings the Rust version the project uses, and GTK 4.14 or newer with its development files (`libgtk-4-dev` and `libudev-dev` on Debian and Ubuntu, `gtk4` on Arch).
+Download `aymur-<version>-x86_64-linux.tar.gz` from the [latest release](https://github.com/The-Hades-Organization/Aymur/releases/latest). It needs a 64-bit Intel or AMD computer, glibc 2.39 and GTK 4.14 or newer: Ubuntu 24.04, Debian 13, or a more recent system (`libgtk-4-1` on Debian and Ubuntu, `gtk4` on Arch and Fedora).
 
 ```sh
-git clone https://github.com/The-Hades-Organization/Aymur
-cd Aymur
-scripts/install.sh                # builds and installs; run it again to update
+tar -xzf aymur-*-x86_64-linux.tar.gz
+cd aymur-*-x86_64-linux
+scripts/install.sh                # installs for your user; no sudo
 sudo scripts/install-access.sh    # once: opens the mouse without sudo. Then replug the mouse
 ```
 
@@ -56,7 +54,18 @@ Then run `aymur` in any folder, or open Aymur from the applications menu. The in
 
 With the access rule, any program in your session can also set up the mouse.
 
-To try it without a mouse: `AYMUR_SAMPLE=1 aymur`.
+To try it without a mouse: `AYMUR_SAMPLE=1 aymur`. Aymur starts in the language of the system; `AYMUR_LANG=en` or `AYMUR_LANG=pt-BR` picks one for that run.
+
+### From the source
+
+You need [rustup](https://rustup.rs), which brings the Rust version the project uses, and GTK 4.14 or newer with its development files (`libgtk-4-dev` and `libudev-dev` on Debian and Ubuntu, `gtk4` on Arch).
+
+```sh
+git clone https://github.com/The-Hades-Organization/Aymur
+cd Aymur
+scripts/install.sh                # builds and installs; run it again to update
+sudo scripts/install-access.sh    # once, as above
+```
 
 ## How it writes
 
@@ -73,7 +82,7 @@ Backups are in `~/m602-dpi-backups`.
 ## Limits
 
 - It writes to the memory of the mouse in an unofficial way. The mouse may malfunction, and the manufacturer may refuse the warranty. Use it at your own risk.
-- It changes only the active profile. Buttons, report rate, light speed and turning levels on or off are shown, but not changed.
+- It changes only the active profile. Buttons, polling rate, light speed and turning levels on or off are shown, but not changed.
 - The DPI is estimated from the scale of the factory codes; it was not measured.
 - This model only. Others of the same family have similar addresses, and Aymur does not open them.
 

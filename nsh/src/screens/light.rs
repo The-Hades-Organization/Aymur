@@ -8,13 +8,13 @@ use nsh_core::prelude::*;
 use crate::store::{Change, Phase, Store};
 use crate::ui::{Icon, action, body, choose, field, list_box, option, paint, quiet, row};
 
-const COLORS: [([u8; 3], &str); 6] = [
-    ([255, 102, 0], "Laranja"),
-    ([255, 0, 0], "Vermelho"),
-    ([0, 255, 0], "Verde"),
-    ([0, 0, 255], "Azul"),
-    ([255, 0, 255], "Magenta"),
-    ([255, 255, 255], "Branco"),
+const COLORS: [([u8; 3], &str, &str); 6] = [
+    ([255, 102, 0], "Orange", "Laranja"),
+    ([255, 0, 0], "Red", "Vermelho"),
+    ([0, 255, 0], "Green", "Verde"),
+    ([0, 0, 255], "Blue", "Azul"),
+    ([255, 0, 255], "Magenta", "Magenta"),
+    ([255, 255, 255], "White", "Branco"),
 ];
 
 pub fn swatch([red, green, blue]: [u8; 3]) -> View {
@@ -40,10 +40,12 @@ pub fn light(store: Store, number: usize) -> impl IntoElement {
             }
         );
         match store.light_of(number) {
-            Some(light) if !(lost && number == store.active()) => {
-                SharedString::from(format!("Luz: {}", light_text(&light)))
-            }
-            _ => "Luz: ?".into(),
+            Some(light) if !(lost && number == store.active()) => SharedString::from(format!(
+                "{}: {}",
+                store.t("Light", "Luz"),
+                store.tr(&light_text(&light))
+            )),
+            _ => store.t("Light: ?", "Luz: ?").into(),
         }
     };
     popover()
@@ -66,10 +68,21 @@ pub fn light(store: Store, number: usize) -> impl IntoElement {
         .trigger(
             action(words, || {})
                 .icon(Icon::Lamp)
-                .name(move || if off.get() { words() } else { "Mudar a luz".into() })
+                .name(move || {
+                    if off.get() {
+                        words()
+                    } else {
+                        store.t("Change the light", "Mudar a luz").into()
+                    }
+                })
                 .disabled(move || off.get()),
         )
         .child(choices(store, number))
+}
+
+/// What tells a mode apart in the list, in any language.
+fn key(mode: Mode) -> String {
+    format!("{mode:?}")
 }
 
 fn choices(store: Store, number: usize) -> impl IntoElement {
@@ -78,43 +91,43 @@ fn choices(store: Store, number: usize) -> impl IntoElement {
     let typed = signal(None::<String>);
     let bad = move || typed.with(|typed| typed.as_deref().is_some_and(|text| parse_color(text).is_none()));
     let line =
-        |name: &'static str, inside: AnyElement| row().min_h(px(38.0)).child(body(name).w(px(66.0))).child(inside);
+        |name: &'static str, inside: AnyElement| row().min_h(px(38.0)).child(body(name).w(px(80.0))).child(inside);
     view()
         .gap(px(8.0))
-        .w(px(330.0))
+        .w(px(344.0))
         .child(line(
-            "Modo",
+            store.t("Mode", "Modo"),
             view()
                 .flex_1()
                 .child(choose(
-                    "Modo da luz",
-                    || {
+                    store.t("Light mode", "Modo da luz"),
+                    move || {
                         Mode::ALL
                             .iter()
-                            .map(|m| SelectItem::new(mode_name(Some(*m)), mode_name(Some(*m))))
+                            .map(|m| SelectItem::new(key(*m), store.tr(&mode_name(Some(*m)))))
                             .collect()
                     },
-                    move || mode().map(|mode| mode_name(Some(mode)).into()),
+                    move || mode().map(|mode| key(mode).into()),
                     move |next| {
-                        if let Some(mode) = Mode::ALL.into_iter().find(|m| mode_name(Some(*m)) == next) {
+                        if let Some(mode) = Mode::ALL.into_iter().find(|m| key(*m) == next) {
                             store.change_light(LightEdit::Mode(mode));
                         }
                     },
                     || false,
-                    list_box(move || mode_name(mode()).into()),
+                    list_box(move || store.tr(&mode_name(mode())).into()),
                 ))
                 .into_element(),
         ))
         .child(line(
-            "Cor",
+            store.t("Color", "Cor"),
             view()
                 .flex_row()
                 .role(AccessibilityRole::Radiogroup)
-                .label("Cor")
-                .children(COLORS.into_iter().map(move |(color, name)| {
+                .label(store.t("Color", "Cor"))
+                .children(COLORS.into_iter().map(move |(color, en, pt)| {
                     let on = move || now().is_some_and(|l| l.color == color && l.mode.is_some_and(Mode::uses_color));
                     option(
-                        name,
+                        store.t(en, pt),
                         on,
                         move || {
                             typed.set(None);
@@ -126,11 +139,11 @@ fn choices(store: Store, number: usize) -> impl IntoElement {
                 .into_element(),
         ))
         .child(line(
-            "Código",
+            store.t("Code", "Código"),
             row()
                 .child(
                     field(
-                        "Código da cor",
+                        store.t("Color code", "Código da cor"),
                         move || {
                             typed
                                 .get()
@@ -147,18 +160,20 @@ fn choices(store: Store, number: usize) -> impl IntoElement {
                     .on_blur(move || typed.set(None))
                     .w(px(98.0)),
                 )
-                .child(when(bad, || quiet("6 dígitos, como ff6600")))
+                .child(when(bad, move || {
+                    quiet(store.t("6 digits, like ff6600", "6 dígitos, como ff6600"))
+                }))
                 .into_element(),
         ))
         .child(line(
-            "Brilho",
+            store.t("Brightness", "Brilho"),
             view()
                 .flex_row()
                 .role(AccessibilityRole::Radiogroup)
-                .label("Brilho")
+                .label(store.t("Brightness", "Brilho"))
                 .children((1..=3_u8).map(move |brightness| {
                     option(
-                        format!("Brilho {brightness}"),
+                        format!("{} {brightness}", store.t("Brightness", "Brilho")),
                         move || now().is_some_and(|light| light.brightness == Some(brightness)),
                         move || store.change_light(LightEdit::Brightness(brightness)),
                         body(brightness.to_string()).font_weight(FontWeight::SEMIBOLD),

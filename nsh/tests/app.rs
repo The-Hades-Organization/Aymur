@@ -41,15 +41,17 @@ struct Open {
 
 impl Open {
     fn new() -> Self {
-        Self::with(None)
+        Self::with(None, "pt-BR")
     }
 
-    fn with(first: Option<fn() -> Error>) -> Self {
+    fn with(first: Option<fn() -> Error>, lang: &str) -> Self {
         let turn = ONE_AT_A_TIME.lock().unwrap_or_else(PoisonError::into_inner);
         let folder = tempfile::tempdir().unwrap();
         let (mouse, fault, breaks) = (Sample::default(), Fault::default(), Arc::new(Mutex::new(false)));
         *fault.lock().unwrap() = first;
         let (link, wrong, armed) = (mouse.clone(), fault.clone(), breaks.clone());
+        aymur::ask("AYMUR_LANG", lang);
+        aymur::ask("AYMUR_CONFIG", folder.path().join("config").to_str().unwrap());
         aymur::give(Desk {
             connect: Box::new(move || match *wrong.lock().unwrap() {
                 Some(error) => Err(error()),
@@ -163,7 +165,7 @@ fn each_failure_says_what_to_do() {
             "text:Ler de novo",
         ),
     ] {
-        let mut open = Open::with(Some(fault));
+        let mut open = Open::with(Some(fault), "pt-BR");
         open.see(words);
         *open.fault.lock().unwrap() = None;
         open.press(retry);
@@ -196,7 +198,7 @@ fn a_backup_is_made_compared_and_restored() {
     open.mouse.with(|memory| memory[0x449] = 0x10);
     open.press("label:Backup");
     open.press("text:Comparar com backup");
-    open.press("text:Comparar");
+    open.press("label:Comparar com o backup escolhido");
     open.see("Diferente do backup");
     open.see("luz do perfil 1.");
     open.press("label:Backup");
@@ -217,4 +219,41 @@ fn a_mouse_it_does_not_understand_is_not_written() {
     open.see("Gravação bloqueada");
     open.press("text:Ler de novo");
     open.see("Gravação bloqueada");
+}
+
+#[test]
+fn the_same_is_done_in_english() {
+    let mut open = Open::with(None, "en");
+    open.see("DPI of profile 1");
+    open.press("label:Level 2");
+    open.press("label:Raise the DPI");
+    open.see("Level 2: from 1200 to 1300");
+    open.press("text:Write to the mouse");
+    open.see("Written and checked");
+    open.press("text:It is back in, compare");
+    open.see("The change stayed in the mouse");
+    open.press("label:Compare profiles");
+    open.see("Polling rate");
+    open.see("Middle click");
+}
+
+#[test]
+fn the_language_changes_at_once_and_is_kept() {
+    let mut open = Open::new();
+    open.see("DPI do perfil 1");
+    open.press("label:Aumentar o DPI");
+    open.see("Nível 1: de ~937 para 1000");
+    open.press("label:Idioma");
+    open.press("text:English");
+    // What was under way goes on, in the other language.
+    open.see("Level 1: from ~937 to 1000");
+    open.see("DPI of profile 1");
+    open.see("Compare");
+    open.press("label:Language");
+    open.see("Português");
+    for word in ["Nível", "Gravar", "Perfil", "Desfazer", "Luz"] {
+        assert!(!open.shows(word), "{word}: {:?}", open.app.screen().texts());
+    }
+    let kept = std::fs::read_to_string(open._folder.path().join("config/language")).unwrap();
+    assert_eq!(kept, "en\n");
 }

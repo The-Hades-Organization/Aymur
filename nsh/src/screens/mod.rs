@@ -6,11 +6,15 @@ mod light;
 mod profile;
 mod strip;
 
-use nsh_base::{PopoverEvent, button, popover};
+use aymur_core::{
+    lang::{Lang, Words},
+    words,
+};
+use nsh_base::{PopoverEvent, SelectItem, button, popover};
 use nsh_core::prelude::*;
 
 use crate::store::{Ask, COMPARE, Phase, Store, store};
-use crate::ui::{Icon, action, body, icon, paint, quiet, ring, row, title};
+use crate::ui::{Icon, action, body, choose, icon, list_box, paint, quiet, ring, row, title};
 
 pub fn shell() -> impl IntoElement {
     let store = store();
@@ -19,24 +23,30 @@ pub fn shell() -> impl IntoElement {
         on_key(&format!("alt+{}", tab + 1), move |_| store.go(tab));
     }
     let message = computed(move || match store.phase.get() {
-        Phase::Reading => Some(("Lendo o mouse", String::new(), None)),
+        Phase::Reading => Some((words!("Reading the mouse", "Lendo o mouse"), Words::default(), None)),
         Phase::NoMouse => Some((
-            "Mouse não encontrado",
-            "Confira o cabo ou tente outra porta USB.".into(),
-            Some(("Procurar de novo", Icon::Search)),
+            words!("Mouse not found", "Mouse não encontrado"),
+            words!(
+                "Check the cable or try another USB port.",
+                "Confira o cabo ou tente outra porta USB."
+            ),
+            Some((words!("Search again", "Procurar de novo"), Icon::Search)),
         )),
         Phase::NoAccess => Some((
-            "Sem permissão para ler o mouse",
-            "Rode scripts/install-access.sh com sudo e reconecte o mouse.".into(),
-            Some(("Tentar de novo", Icon::Key)),
+            words!("No permission to read the mouse", "Sem permissão para ler o mouse"),
+            words!(
+                "Run scripts/install-access.sh with sudo and plug the mouse in again.",
+                "Rode scripts/install-access.sh com sudo e reconecte o mouse."
+            ),
+            Some((words!("Try again", "Tentar de novo"), Icon::Key)),
         )),
         Phase::Trouble { title, detail } if store.mouse.with(Option::is_none) => {
-            Some((title, detail, Some(("Ler de novo", Icon::Search))))
+            Some((title, detail, Some((words!("Read again", "Ler de novo"), Icon::Search))))
         }
         Phase::Blocked(problem) if store.mouse.with(Option::is_none) => Some((
-            "Não foi possível ler o mouse",
+            words!("The mouse could not be read", "Não foi possível ler o mouse"),
             problem,
-            Some(("Ler de novo", Icon::Search)),
+            Some((words!("Read again", "Ler de novo"), Icon::Search)),
         )),
         _ => None,
     });
@@ -60,11 +70,11 @@ pub fn shell() -> impl IntoElement {
                             .justify_center()
                             .gap(px(10.0))
                             .accessibility_live_region(|| nsh_core::LiveRegion::Polite)
-                            .child(title(name))
-                            .child(body(detail).text_center())
-                            .children(
-                                way_out.map(|(label, glyph)| action(label, move || store.read()).primary().icon(glyph)),
-                            )
+                            .child(title(store.tr(&name)))
+                            .child(body(store.tr(&detail)).text_center())
+                            .children(way_out.map(|(label, glyph)| {
+                                action(store.tr(&label), move || store.read()).primary().icon(glyph)
+                            }))
                     })
                 },
             )
@@ -73,7 +83,8 @@ pub fn shell() -> impl IntoElement {
                     .flex_1()
                     .min_h(px(0.0))
                     .child(scroll().flex_1().child(dynamic(move || {
-                        let tab = store.tab.get();
+                        // Another language draws the screen again.
+                        let (tab, _) = (store.tab.get(), store.lang.get());
                         untracked(|| match tab {
                             COMPARE => compare::compare(store).into_element(),
                             number => profile::profile(store, number).into_element(),
@@ -87,12 +98,14 @@ pub fn shell() -> impl IntoElement {
 fn header(store: Store, covered: Memo<bool>) -> impl IntoElement {
     let tab = move |number: usize| {
         let on = computed(move || !covered.get() && store.tab.get() == number);
-        let name = if number == COMPARE {
-            "Comparar perfis".to_owned()
+        let (name, said) = if number == COMPARE {
+            let said = store.t("Compare profiles", "Comparar perfis");
+            (store.t("Compare", "Comparar").to_owned(), said.to_owned())
         } else {
-            format!("Perfil {}", number + 1)
+            let name = format!("{} {}", store.t("Profile", "Perfil"), number + 1);
+            (name.clone(), name)
         };
-        let said = SharedString::from(name.clone());
+        let said = SharedString::from(said);
         button()
             .role(AccessibilityRole::Tab)
             .selected(on)
@@ -103,7 +116,7 @@ fn header(store: Store, covered: Memo<bool>) -> impl IntoElement {
             .items_center()
             .gap(px(7.0))
             .h(px(36.0))
-            .px(px(11.0))
+            .px(px(9.0))
             .rounded(px(6.0))
             .cursor_pointer()
             .hover(|s| s.bg(|| paint("accent")))
@@ -117,7 +130,7 @@ fn header(store: Store, covered: Memo<bool>) -> impl IntoElement {
             .child(body(name).number_of_lines(1).font_weight(FontWeight::SEMIBOLD))
             .child(when(
                 move || !covered.get() && number == store.active(),
-                || quiet("ativo"),
+                move || quiet(store.t("active", "ativo")),
             ))
     };
     row()
@@ -125,15 +138,46 @@ fn header(store: Store, covered: Memo<bool>) -> impl IntoElement {
         .flex_shrink_0()
         .px(px(24.0))
         .py(px(12.0))
+        .child(dynamic(move || {
+            store.lang.get();
+            untracked(|| {
+                view()
+                    .flex_row()
+                    .gap(px(4.0))
+                    .role(AccessibilityRole::Tablist)
+                    .label(store.t("Profiles", "Perfis"))
+                    .children((0..=COMPARE).map(tab))
+            })
+        }))
         .child(
-            view()
-                .flex_row()
-                .gap(px(4.0))
-                .role(AccessibilityRole::Tablist)
-                .label("Perfis")
-                .children((0..=COMPARE).map(tab)),
+            row()
+                // Out of what is drawn again, so that the focus stays on it.
+                .child(languages(store))
+                .child(dynamic(move || {
+                    store.lang.get();
+                    untracked(|| backup_menu(store, covered))
+                })),
         )
-        .child(backup_menu(store, covered))
+}
+
+fn languages(store: Store) -> impl IntoElement {
+    choose(
+        move || store.t("Language", "Idioma"),
+        || {
+            Lang::ALL
+                .iter()
+                .map(|lang| SelectItem::new(lang.code(), lang.name()))
+                .collect()
+        },
+        move || Some(store.lang.get().code().into()),
+        move |code| {
+            if let Some(lang) = Lang::from_code(code) {
+                store.speak(lang);
+            }
+        },
+        || false,
+        list_box(move || store.t("EN", "PT").into()),
+    )
 }
 
 fn backup_menu(store: Store, covered: Memo<bool>) -> impl IntoElement {
@@ -173,12 +217,20 @@ fn backup_menu(store: Store, covered: Memo<bool>) -> impl IntoElement {
         )
         .child(
             view()
-                .child(item("Salvar backup", Icon::Save, Store::back_up))
-                .child(item("Comparar com backup", Icon::Swap, |store| {
-                    store.ask_backup(Ask::Compare)
-                }))
-                .child(item("Restaurar backup", Icon::Undo, |store| {
-                    store.ask_backup(Ask::Restore)
-                })),
+                .child(item(
+                    store.t("Save a backup", "Salvar backup"),
+                    Icon::Save,
+                    Store::back_up,
+                ))
+                .child(item(
+                    store.t("Compare with a backup", "Comparar com backup"),
+                    Icon::Swap,
+                    |store| store.ask_backup(Ask::Compare),
+                ))
+                .child(item(
+                    store.t("Restore a backup", "Restaurar backup"),
+                    Icon::Undo,
+                    |store| store.ask_backup(Ask::Restore),
+                )),
         )
 }

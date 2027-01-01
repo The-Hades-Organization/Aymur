@@ -71,7 +71,7 @@ fn state_describes_the_mouse() {
         }
     );
     assert_eq!(
-        first.buttons[3..7],
+        first.buttons[3..7].iter().map(|name| &*name.pt).collect::<Vec<_>>(),
         ["Avançar", "Clique do meio", "Trocar DPI", "Trocar luz"]
     );
     assert_eq!(state.profiles[3].rate, Some(1000));
@@ -88,7 +88,7 @@ fn unknown_values_are_shown_and_block_writing() {
     assert!(state.problem.is_some());
     let first = &state.profiles[0];
     assert_eq!((state.active, first.light.mode, first.rate), (None, None, None));
-    assert_eq!(first.buttons[0], "Desconhecido (77010203)");
+    assert_eq!(first.buttons[0].pt, "Desconhecido (77010203)");
 }
 
 #[test]
@@ -109,7 +109,7 @@ fn write_prove_and_restore() {
     let first = desk.backups().unwrap().pop().unwrap();
     assert_eq!(first.kind, "completo");
     assert_eq!(
-        panel::differences_text(&desk.compare(&first.file).unwrap()),
+        panel::differences_text(&desk.compare(&first.file).unwrap()).pt,
         "DPI do perfil 1, nível 2; luz do perfil 1"
     );
     let done = desk.restore(&first.file).unwrap();
@@ -132,7 +132,7 @@ fn places_have_names() {
         (0x478, "macros"),
         (0x3000, "0x3000"),
     ] {
-        assert_eq!(place(address), name);
+        assert_eq!(place(address).pt, name);
     }
     let at = |address| Difference {
         address,
@@ -140,7 +140,7 @@ fn places_have_names() {
         mouse: 1,
     };
     assert_eq!(
-        panel::differences_text(&[at(0x4b), at(0x4d), at(0x2c)]),
+        panel::differences_text(&[at(0x4b), at(0x4d), at(0x2c)]).pt,
         "DPI do perfil 1, nível 2; perfil ativo"
     );
 }
@@ -232,14 +232,14 @@ fn words() {
         brightness: Some(3),
         mode,
     };
-    assert_eq!(panel::light_text(&light(Some(Mode::Fixed))), "ff6600 fixa");
-    assert_eq!(panel::light_text(&light(Some(Mode::Breathing))), "ff6600 respirando");
-    assert_eq!(panel::light_text(&light(Some(Mode::Off))), "desligada");
-    assert_eq!(panel::light_text(&light(None)), "modo desconhecido");
-    assert_eq!(panel::when_text("2027-01-01T19:17:41"), "01/01/2027, 19:17");
-    assert_eq!(panel::when_text("ontem"), "ontem");
+    assert_eq!(panel::light_text(&light(Some(Mode::Fixed))).pt, "ff6600 fixa");
+    assert_eq!(panel::light_text(&light(Some(Mode::Breathing))).pt, "ff6600 respirando");
+    assert_eq!(panel::light_text(&light(Some(Mode::Off))).pt, "desligada");
+    assert_eq!(panel::light_text(&light(None)).pt, "modo desconhecido");
+    assert_eq!(panel::when_text("2027-01-01T19:17:41").pt, "01/01/2027, 19:17");
+    assert_eq!(panel::when_text("ontem").pt, "ontem");
     assert_eq!(
-        [panel::kind_text("antes-set"), panel::kind_text("outro")],
+        [panel::kind_text("antes-set").pt, panel::kind_text("outro").pt],
         ["antes de gravar", "outro"]
     );
 }

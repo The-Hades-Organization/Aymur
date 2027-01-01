@@ -38,8 +38,9 @@ No test opens a window or a real mouse. To run the app without a mouse, set `AYM
 
 - Keep each pull request to one change, with tests for the behavior it adds or fixes.
 - Update both READMEs (`README.md` and `README.pt-BR.md`) when you change something they describe, and add a line to `CHANGELOG.md` under `Unreleased`.
-- Write code, comments and tests in English. The text of the screens is in Brazilian Portuguese.
+- Write code, comments and tests in English. Every text of the screens comes in English and Brazilian Portuguese, side by side: `words!("Level {n}", "Nível {n}")`.
 - Every color is a name in `nsh/theme.json`, and the main ones are those of the banner. A test checks both.
+- A release is a `v*` tag with the version of `nsh/Cargo.toml` and its section in `CHANGELOG.md`.
 - Commit messages follow `<type>: <description>`, with `type` one of `feat`, `fix`, `refactor`, `test`, `docs`, `chore` or `ci`.
 
 By contributing you agree that your contribution is licensed under the MIT license (see [LICENSE](LICENSE)).
@@ -55,6 +56,6 @@ Issues e pull requests são bem-vindos em português ou inglês.
 - **Segurança:** como o [SECURITY.md](SECURITY.md#política-de-segurança) diz. Nunca descreva o problema numa issue pública.
 - **Desenvolvimento:** o `rust-toolchain.toml` fixa a versão do Rust. O app precisa do GTK 4.14 ou mais novo, com os arquivos de desenvolvimento. Os comandos que a CI roda estão na seção em inglês acima. Nenhum teste abre janela nem mouse real; para rodar o app sem mouse, use `AYMUR_SAMPLE=1`.
 - **Gravação no mouse:** todo tipo novo de gravação começa por um teste com o mouse de exemplo e segue os mesmos passos: ler tudo, salvar backup, gravar, reler tudo. Nunca grave um endereço que o app não entende. No `docs/PROTOCOL.md`, separe o medido do suposto. Não copie código do `mouse_m908`, que é GPL-3.0. Não envie capturas nem backups de um mouse real.
-- **Pull request:** uma mudança por PR, com testes. Atualize os dois READMEs quando mexer no que eles descrevem e acrescente uma linha ao `CHANGELOG.md` em `Unreleased`. Código, comentários e testes são em inglês; os textos da tela, em português.
+- **Pull request:** uma mudança por PR, com testes. Atualize os dois READMEs quando mexer no que eles descrevem e acrescente uma linha ao `CHANGELOG.md` em `Unreleased`. Código, comentários e testes são em inglês; os textos da tela vêm em inglês e português, lado a lado: `words!("Level {n}", "Nível {n}")`.
 
 Ao contribuir, você concorda que a sua contribuição sai sob a licença MIT (veja [LICENSE](LICENSE)).

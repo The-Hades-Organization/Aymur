@@ -1,6 +1,6 @@
 use std::collections::BTreeMap;
 
-use crate::{Error, Result};
+use crate::{Error, Result, lang::Words, words};
 
 pub type Memory = BTreeMap<u16, u8>;
 
@@ -49,9 +49,12 @@ pub fn addresses(areas: &[Area]) -> impl Iterator<Item = u16> + '_ {
 pub fn cut<const N: usize>(memory: &Memory, start: u16) -> Result<[u8; N]> {
     let mut out = [0; N];
     for (address, byte) in (start..).zip(&mut out) {
-        *byte = *memory
-            .get(&address)
-            .ok_or_else(|| Error::Refused(format!("Falta o endereço {address:#06x}")))?;
+        *byte = *memory.get(&address).ok_or_else(|| {
+            Error::Refused(words!(
+                "Missing address {address:#06x}",
+                "Falta o endereço {address:#06x}"
+            ))
+        })?;
     }
     Ok(out)
 }
@@ -87,10 +90,13 @@ pub fn dpi_of(code: [u8; 2]) -> (u32, bool) {
 
 /// The format expected of the whole mouse. Anything else blocks writing.
 pub fn check(memory: &Memory) -> Result<()> {
-    let refuse = |message: String| Err(Error::Refused(message));
+    let refuse = |message: Words| Err(Error::Refused(message));
     let [active] = cut(memory, ACTIVE)?;
     if active > 4 {
-        return refuse(format!("Perfil ativo inesperado: {active}"));
+        return refuse(words!(
+            "Unexpected active profile: {active}",
+            "Perfil ativo inesperado: {active}"
+        ));
     }
     for (profile, base) in PROFILES.into_iter().enumerate() {
         let name = profile + 1;
@@ -98,25 +104,38 @@ pub fn check(memory: &Memory) -> Result<()> {
         for (level, on) in (0..).zip(&mut on) {
             let [enabled, xl, xh, yl, yh] = cut(memory, level_address(profile, level))?;
             if enabled > 1 || !(2..=0x8c).contains(&xl) || xh > 2 || (xl, xh) != (yl, yh) {
-                return refuse(format!("Perfil {name}, nível {}: formato desconhecido", level + 1));
+                let level = level + 1;
+                return refuse(words!(
+                    "Profile {name}, level {level}: unknown format",
+                    "Perfil {name}, nível {level}: formato desconhecido"
+                ));
             }
             *on = enabled == 1;
         }
         let [current] = cut(memory, base)?;
         if on.get(usize::from(current)) != Some(&true) {
-            return refuse(format!("Perfil {name}: o nível em uso não existe ou está desligado"));
+            return refuse(words!(
+                "Profile {name}: the level in use does not exist or is off",
+                "Perfil {name}: o nível em uso não existe ou está desligado"
+            ));
         }
         let mut left_click = false;
         for button in buttons(profile) {
             left_click |= cut(memory, button)? == LEFT_CLICK;
         }
         if !left_click {
-            return refuse(format!("Perfil {name}: nenhum botão é o clique esquerdo"));
+            return refuse(words!(
+                "Profile {name}: no button is the left click",
+                "Perfil {name}: nenhum botão é o clique esquerdo"
+            ));
         }
         cut::<7>(memory, LIGHTS[profile])?;
         let [rate] = cut(memory, RATES[profile])?;
         if ![1, 2, 4, 8].contains(&rate) {
-            return refuse(format!("Perfil {name}: taxa de envio inesperada"));
+            return refuse(words!(
+                "Profile {name}: unexpected polling rate",
+                "Perfil {name}: taxa de envio inesperada"
+            ));
         }
     }
     Ok(())

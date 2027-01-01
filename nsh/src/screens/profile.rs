@@ -16,8 +16,14 @@ pub fn profile(store: Store, number: usize) -> impl IntoElement {
         false => store.profile(number, |p| p.level).flatten().unwrap_or(0).into(),
     });
     let note = computed(move || match own.get() {
-        false => SharedString::from(format!("Só leitura: o perfil ativo é o {}", store.active() + 1)),
-        true if !store.level_of(number, level.get()).exact && store.change().is_none() => "valor estimado".into(),
+        false => SharedString::from(format!(
+            "{} {}",
+            store.t("Read only: the active profile is", "Só leitura: o perfil ativo é o"),
+            store.active() + 1
+        )),
+        true if !store.level_of(number, level.get()).exact && store.change().is_none() => {
+            store.t("estimated value", "valor estimado").into()
+        }
         true => "".into(),
     });
     let column = move |top: f32| {
@@ -37,7 +43,11 @@ pub fn profile(store: Store, number: usize) -> impl IntoElement {
                 row()
                     .gap(px(14.0))
                     .px(px(12.0))
-                    .child(title(format!("DPI do perfil {}", number + 1)))
+                    .child(title(format!(
+                        "{} {}",
+                        store.t("DPI of profile", "DPI do perfil"),
+                        number + 1
+                    )))
                     .child(quiet(move || note.get())),
             ),
         )
@@ -46,7 +56,7 @@ pub fn profile(store: Store, number: usize) -> impl IntoElement {
                 view()
                     .flex_row()
                     .role(AccessibilityRole::Radiogroup)
-                    .label("Níveis")
+                    .label(store.t("Levels", "Níveis"))
                     .children((0..5).map(move |i| level_button(store, number, i, level))),
             ),
         )
@@ -70,15 +80,15 @@ fn level_button(store: Store, number: usize, i: usize, level: Memo<usize>) -> im
     let on = move || level.get() == i;
     let this = move || store.level_of(number, i);
     let state = move || match (this().on, store.profile(number, |p| p.level).flatten() == Some(i as u8)) {
-        (false, _) => "desligado",
-        (true, true) => "em uso",
-        (true, false) => "ligado",
+        (false, _) => store.t("off", "desligado"),
+        (true, true) => store.t("in use", "em uso"),
+        (true, false) => store.t("on", "ligado"),
     };
     button()
         .role(AccessibilityRole::Radio)
         .selected(on)
         .disabled(move || !store.can_change_dpi() || store.change().is_some())
-        .accessibility_label(format!("Nível {}", i + 1))
+        .accessibility_label(format!("{} {}", store.t("Level", "Nível"), i + 1))
         .on_press(move || store.choose_level(i))
         .flex_1()
         .gap(px(1.0))
@@ -89,7 +99,7 @@ fn level_button(store: Store, number: usize, i: usize, level: Memo<usize>) -> im
         .style_when(on, |s| s.bg(|| paint("accent")))
         .hover(|s| s.bg(|| paint("accent")))
         .focus_visible(ring)
-        .child(quiet(format!("Nível {}", i + 1)))
+        .child(quiet(format!("{} {}", store.t("Level", "Nível"), i + 1)))
         .child(
             strong(move || SharedString::from(level_text(&this()))).text_color(move || {
                 paint(if this().on || on() {
@@ -135,7 +145,13 @@ fn value(store: Store, number: usize, own: Memo<bool>, level: Memo<usize>) -> im
     };
     let choice = move || {
         choose(
-            move || SharedString::from(format!("DPI do nível {}", level.get() + 1)),
+            move || {
+                SharedString::from(format!(
+                    "{} {}",
+                    store.t("DPI of level", "DPI do nível"),
+                    level.get() + 1
+                ))
+            },
             items,
             move || Some(SharedString::from(store.dpi().to_string())),
             move |next| match next.parse::<u16>() {
@@ -157,9 +173,9 @@ fn value(store: Store, number: usize, own: Memo<bool>, level: Memo<usize>) -> im
         .child(when(
             move || own.get(),
             move || {
-                action("Menos", move || store.step_dpi(false))
+                action(store.t("Less", "Menos"), move || store.step_dpi(false))
                     .icon(Icon::Minus)
-                    .name("Diminuir o DPI")
+                    .name(store.t("Lower the DPI", "Diminuir o DPI"))
                     .disabled(move || off() || store.dpi() <= 100)
             },
         ))
@@ -172,9 +188,9 @@ fn value(store: Store, number: usize, own: Memo<bool>, level: Memo<usize>) -> im
         .child(when(
             move || own.get(),
             move || {
-                action("Mais", move || store.step_dpi(true))
+                action(store.t("More", "Mais"), move || store.step_dpi(true))
                     .icon(Icon::Plus)
-                    .name("Aumentar o DPI")
+                    .name(store.t("Raise the DPI", "Aumentar o DPI"))
                     .disabled(move || off() || store.dpi() >= 7200)
             },
         ))
@@ -189,7 +205,7 @@ fn ruler(store: Store) -> impl IntoElement {
         .value(move || SliderValue::from(to_ruler(store.dpi())))
         .on_change(move |next: &SliderValue| store.change_dpi(from_ruler(next.end(), store.dpi())))
         .disabled(move || !store.can_change_dpi())
-        .accessibility_label("Régua do DPI")
+        .accessibility_label(store.t("DPI ruler", "Régua do DPI"))
         .h(px(30.0))
         .track_style(|s| s.h(px(30.0)).bg(transparent_black()))
         .range_style(|s| s.bg(transparent_black()))

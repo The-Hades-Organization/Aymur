@@ -4,6 +4,7 @@ use crate::{
     Result,
     backup::{Entry, Store},
     device::Transport,
+    lang::Words,
     ops::{self, Difference, Light, Written},
     state::State,
 };
@@ -21,7 +22,7 @@ pub struct Done {
     /// The backup of how the mouse was left. Comparing with it after a replug proves that it was kept.
     pub after: Option<String>,
     pub unchanged: bool,
-    pub warnings: Vec<String>,
+    pub warnings: Vec<Words>,
 }
 
 impl Done {
@@ -55,7 +56,7 @@ impl Desk {
     }
 
     /// Why the new backup cannot be restored, if so.
-    pub fn backup(&self) -> Result<Option<String>> {
+    pub fn backup(&self) -> Result<Option<Words>> {
         Ok(ops::full_backup(&mut *(self.connect)()?, &self.store)?.1)
     }
 

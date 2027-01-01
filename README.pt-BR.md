@@ -35,17 +35,18 @@ Se sair uma linha, o ID USB é o que o Aymur abre. Antes de gravar, ele também 
 | Luz | cor, brilho e modo: fixo, respirando, arco-íris, onda ou desligado |
 | Backup | salvo antes de cada mudança; compare com o mouse ou restaure quando quiser |
 | Perfis | os cinco lado a lado, com botões e taxa de envio (só leitura) |
+| Idioma | português do Brasil ou inglês, trocado no alto da janela |
 
 Os ajustes ficam no mouse: valem em qualquer computador, sem o Aymur aberto.
 
 ## Instalar
 
-Precisa do [rustup](https://rustup.rs), que traz a versão do Rust usada no projeto, e do GTK 4.14 ou mais novo com os arquivos de desenvolvimento (`libgtk-4-dev` e `libudev-dev` no Debian e no Ubuntu, `gtk4` no Arch).
+Baixe o `aymur-<versão>-x86_64-linux.tar.gz` da [última versão](https://github.com/The-Hades-Organization/Aymur/releases/latest). Precisa de um computador Intel ou AMD de 64 bits, glibc 2.39 e GTK 4.14 ou mais novos: Ubuntu 24.04, Debian 13 ou um sistema mais recente (`libgtk-4-1` no Debian e no Ubuntu, `gtk4` no Arch e no Fedora).
 
 ```sh
-git clone https://github.com/The-Hades-Organization/Aymur
-cd Aymur
-scripts/install.sh                # compila e instala; rode de novo para atualizar
+tar -xzf aymur-*-x86_64-linux.tar.gz
+cd aymur-*-x86_64-linux
+scripts/install.sh                # instala para o seu usuário; sem sudo
 sudo scripts/install-access.sh    # uma vez: abre o mouse sem sudo. Depois, reconecte o mouse
 ```
 
@@ -53,7 +54,18 @@ Depois é só `aymur`, em qualquer pasta, ou o Aymur no menu de aplicativos. O i
 
 Com a regra de acesso, qualquer programa da sua sessão também pode configurar o mouse.
 
-Para conhecer sem um mouse: `AYMUR_SAMPLE=1 aymur`.
+Para conhecer sem um mouse: `AYMUR_SAMPLE=1 aymur`. O Aymur começa no idioma do sistema; `AYMUR_LANG=pt-BR` ou `AYMUR_LANG=en` escolhe um só para aquela vez.
+
+### A partir do código
+
+Precisa do [rustup](https://rustup.rs), que traz a versão do Rust usada no projeto, e do GTK 4.14 ou mais novo com os arquivos de desenvolvimento (`libgtk-4-dev` e `libudev-dev` no Debian e no Ubuntu, `gtk4` no Arch).
+
+```sh
+git clone https://github.com/The-Hades-Organization/Aymur
+cd Aymur
+scripts/install.sh                # compila e instala; rode de novo para atualizar
+sudo scripts/install-access.sh    # uma vez, como acima
+```
 
 ## Como grava
 

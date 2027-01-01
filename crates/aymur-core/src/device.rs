@@ -4,7 +4,7 @@ use std::{
     time::Duration,
 };
 
-use crate::{Error, Result};
+use crate::{Error, Result, words};
 
 const READ_PAUSE: Duration = Duration::from_millis(10);
 const WRITE_PAUSE: Duration = Duration::from_millis(20);
@@ -63,7 +63,8 @@ impl Session<'_> {
             {
                 Ok(data.to_vec())
             }
-            _ => Err(Error::Refused(format!(
+            _ => Err(Error::Refused(words!(
+                "Unexpected answer from the mouse to {address:#06x}: {reply:02x?}",
                 "Resposta inesperada do mouse para {address:#06x}: {reply:02x?}"
             ))),
         }
@@ -72,7 +73,8 @@ impl Session<'_> {
     pub fn write(&mut self, address: u16, data: &[u8]) -> Result<()> {
         let [low, high] = address.to_le_bytes();
         let size = u8::try_from(data.len()).ok().filter(|n| (1..=8).contains(n));
-        let size = size.ok_or_else(|| Error::Refused("Tamanho de gravação inválido".into()))?;
+        let size =
+            size.ok_or_else(|| Error::Refused(words!("Invalid size to write", "Tamanho de gravação inválido")))?;
         let body = [&[0xf3, low, high, size, 0, 0, 0], data].concat();
         self.request(2, &body, WRITE_PAUSE)
     }

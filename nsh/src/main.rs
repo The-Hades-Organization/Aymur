@@ -1,10 +1,17 @@
 //! Opens Aymur on this machine (`cargo run`).
 
 #[cfg(target_os = "linux")]
-fn main() -> impl std::process::Termination {
+fn main() -> std::process::ExitCode {
     use nsh_platform_linux as platform;
     use signal_hook::consts::{SIGHUP, SIGINT, SIGQUIT, SIGTERM, SIGTSTP};
 
+    if std::env::args()
+        .nth(1)
+        .is_some_and(|arg| arg == "--version" || arg == "-V")
+    {
+        println!("aymur {}", env!("CARGO_PKG_VERSION"));
+        return std::process::ExitCode::SUCCESS;
+    }
     env_logger::init();
     match signal_hook::iterator::Signals::new([SIGINT, SIGTERM, SIGHUP, SIGQUIT, SIGTSTP]) {
         Ok(mut signals) => drop(std::thread::spawn(move || {
@@ -27,7 +34,7 @@ fn main() -> impl std::process::Termination {
     );
     // The window may be closed during a write: it ends before the program does.
     std::mem::forget(aymur_core::device::hold());
-    code
+    code.into()
 }
 
 #[cfg(not(target_os = "linux"))]

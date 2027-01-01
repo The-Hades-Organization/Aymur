@@ -8,7 +8,7 @@ use std::{
 
 use hidapi::{HidApi, HidDevice};
 
-use crate::{Error, Result, device::Transport};
+use crate::{Error, Result, device::Transport, words};
 
 const VENDOR: u16 = 0x04d9;
 const PRODUCT: u16 = 0xfc38;
@@ -36,9 +36,10 @@ impl Mouse {
             [] => return Err(Error::Missing),
             [path] => path,
             _ => {
-                return Err(Error::Refused(
-                    "Há mais de um mouse deste modelo: deixe só um conectado".into(),
-                ));
+                return Err(Error::Refused(words!(
+                    "There is more than one mouse of this model: leave only one connected",
+                    "Há mais de um mouse deste modelo: deixe só um conectado"
+                )));
             }
         };
         let name = path.to_str().map_err(|e| Error::Io(io::Error::other(e)))?;

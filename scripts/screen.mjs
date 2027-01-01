@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Opens Aymur in a browser nobody sees, does the steps and takes a picture. No window shows on the desktop.
 //
-//   scripts/screen.mjs <tab 0-5> <out.png> [--dark] [--size 1100x720] [steps...]
+//   scripts/screen.mjs <tab 0-5> <out.png> [--dark] [--lang pt-BR] [--size 1100x720] [steps...]
 //
 // Steps run in order: click:X,Y  type:TEXT  key:Tab  wait:MS  shot:FILE.png  wheel:X,Y,DY
 // Needs gtk4-broadwayd, playwright-core (PLAYWRIGHT_CORE) and its Chromium headless shell (AYMUR_BROWSER).
@@ -17,6 +17,7 @@ const args = process.argv.slice(2);
 const flag = (name) => { const i = args.indexOf(name); if (i < 0) return false; args.splice(i, 1); return true; };
 const option = (name, value) => { const i = args.indexOf(name); return i < 0 ? value : args.splice(i, 2)[1]; };
 const dark = flag("--dark");
+const lang = option("--lang", "en");
 const [w, h] = option("--size", "1100x720").split("x").map(Number);
 const data = mkdtempSync(join(tmpdir(), "aymur-"));
 const [tab, out, ...steps] = args;
@@ -43,7 +44,7 @@ try {
     stdio: ["ignore", "inherit", "pipe"],
     env: {
       ...process.env, GDK_BACKEND: "broadway", BROADWAY_DISPLAY: `:${n}`, GSK_RENDERER: "broadway",
-      AYMUR_DATA: data, AYMUR_TAB: tab, AYMUR_APPEARANCE: dark ? "dark" : "light", AYMUR_SAMPLE: "1",
+      AYMUR_DATA: data, AYMUR_CONFIG: data, AYMUR_LANG: lang, AYMUR_TAB: tab, AYMUR_APPEARANCE: dark ? "dark" : "light", AYMUR_SAMPLE: "1",
     },
   });
   // The first screen is 1024x768 whatever the page says: maximized, the window takes the real one.

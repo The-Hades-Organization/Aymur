@@ -1,5 +1,7 @@
 use std::{fmt, io};
 
+use crate::{lang::Words, words};
+
 pub type Result<T> = std::result::Result<T, Error>;
 
 /// What went wrong, told apart by what the person should do next.
@@ -12,12 +14,12 @@ pub enum Error {
     /// Another program holds the configuration channel.
     Busy,
     /// Nothing was written: the state, the request or the file was not accepted.
-    Refused(String),
+    Refused(Words),
     /// The mouse changed since the reading on screen.
     Stale,
     /// The write may have stopped midway, or did not come out as asked.
     Partial {
-        message: String,
+        message: Words,
         backup: Option<String>,
     },
     Io(io::Error),
@@ -37,16 +39,32 @@ impl Error {
     }
 }
 
+impl Error {
+    pub fn words(&self) -> Words {
+        match self {
+            Self::Missing => words!("Mouse not found", "Mouse não encontrado"),
+            Self::Permission => words!(
+                "No permission to access the mouse",
+                "Sem permissão para acessar o mouse"
+            ),
+            Self::Busy => words!(
+                "Another program is configuring the mouse",
+                "Outro programa está configurando o mouse"
+            ),
+            Self::Refused(message) | Self::Partial { message, .. } => message.clone(),
+            Self::Stale => words!(
+                "The mouse changed since the last reading",
+                "O mouse mudou desde a última leitura"
+            ),
+            Self::Io(error) => words!("Communication error: {error}", "Erro de comunicação: {error}"),
+        }
+    }
+}
+
+/// For logs: in English.
 impl fmt::Display for Error {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        match self {
-            Self::Missing => f.write_str("Mouse não encontrado"),
-            Self::Permission => f.write_str("Sem permissão para acessar o mouse"),
-            Self::Busy => f.write_str("Outro programa está configurando o mouse"),
-            Self::Refused(message) | Self::Partial { message, .. } => f.write_str(message),
-            Self::Stale => f.write_str("O mouse mudou desde a última leitura"),
-            Self::Io(error) => write!(f, "Erro de comunicação: {error}"),
-        }
+        f.write_str(&self.words().en)
     }
 }
 

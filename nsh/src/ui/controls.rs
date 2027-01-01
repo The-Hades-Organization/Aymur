@@ -191,6 +191,7 @@ pub fn choose(
                 .border_color(|| paint("input"))
                 .bg(|| paint("popover"))
                 .max_h(px(320.0))
+                .min_w(px(130.0))
         })
         .item_class("rounded-md focus:bg-accent selected:font-bold")
         .render_item(|item: &SelectEntry| {

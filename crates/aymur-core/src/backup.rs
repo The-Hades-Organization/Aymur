@@ -9,7 +9,9 @@ use serde_json::{Value, json};
 
 use crate::{
     Error, Result,
+    lang::Words,
     memory::{self, Memory, addresses, check},
+    words,
 };
 
 const VERSION: u64 = 2;
@@ -35,8 +37,8 @@ pub struct Backup {
     pub problem: Option<String>,
 }
 
-fn refused<T>(message: &str) -> Result<T> {
-    Err(Error::Refused(message.into()))
+fn refused<T>(message: Words) -> Result<T> {
+    Err(Error::Refused(message))
 }
 
 /// `kind-YYYYMMDD-HHMMSS-micros.json` to kind and date. Any other name is not a backup.
@@ -64,8 +66,9 @@ fn parse_name(file: &str) -> Option<(&str, String)> {
 
 impl Store {
     /// Keeps `memory` as it is. It can be restored only if it is recognized and there is no `problem`.
-    pub fn save(&self, kind: &str, memory: &Memory, problem: Option<String>) -> Result<String> {
-        let problem = problem.or_else(|| check(memory).err().map(|e| e.to_string()));
+    pub fn save(&self, kind: &str, memory: &Memory, problem: Option<Words>) -> Result<String> {
+        // In Portuguese whatever the screen shows, as `m602-dpi` writes it.
+        let problem = problem.or_else(|| check(memory).err().map(|e| e.words())).map(|p| p.pt);
         let cells: serde_json::Map<_, _> = memory.iter().map(|(a, v)| (format!("{a:04x}"), json!(v))).collect();
         let content = json!({"version": VERSION, "device": DEVICE, "sim": self.sim, "restorable": problem.is_none(),
             "problem": problem, "memory": cells});
@@ -82,37 +85,54 @@ impl Store {
 
     fn parse(&self, file: &str) -> Result<Value> {
         if parse_name(file).is_none() {
-            return refused("Nome de backup inválido");
+            return refused(words!("Invalid backup name", "Nome de backup inválido"));
         }
         let text = fs::read_to_string(self.dir.join(file)).map_err(|e| match e.kind() {
-            io::ErrorKind::NotFound => Error::Refused("Backup não encontrado".into()),
+            io::ErrorKind::NotFound => Error::Refused(words!("Backup not found", "Backup não encontrado")),
             _ => Error::Io(e),
         })?;
-        serde_json::from_str(&text).or_else(|_| refused("O arquivo de backup está danificado"))
+        serde_json::from_str(&text).or_else(|_| {
+            refused(words!(
+                "The backup file is damaged",
+                "O arquivo de backup está danificado"
+            ))
+        })
     }
 
     pub fn load(&self, file: &str) -> Result<Backup> {
         let content = self.parse(file)?;
         if content["version"] != VERSION || content["device"] != DEVICE {
-            return refused("O arquivo não é um backup deste mouse");
+            return refused(words!(
+                "The file is not a backup of this mouse",
+                "O arquivo não é um backup deste mouse"
+            ));
         }
         if content["sim"] != false && !self.sim {
-            return refused("O backup veio do simulador e não serve para o mouse real");
+            return refused(words!(
+                "The backup came from the simulator and is not for the real mouse",
+                "O backup veio do simulador e não serve para o mouse real"
+            ));
         }
         let cell = |(key, value): (&String, &Value)| {
             Some((u16::from_str_radix(key, 16).ok()?, u8::try_from(value.as_u64()?).ok()?))
         };
         let memory: Option<Memory> = content["memory"].as_object().and_then(|m| m.iter().map(cell).collect());
         let Some(memory) = memory else {
-            return refused("O backup tem valores inválidos");
+            return refused(words!(
+                "The backup has invalid values",
+                "O backup tem valores inválidos"
+            ));
         };
         let needed = memory::settings();
         let known: BTreeSet<u16> = addresses(&needed).chain(addresses(&memory::macros())).collect();
         if memory.keys().any(|a| !known.contains(a)) {
-            return refused("O backup tem endereços desconhecidos");
+            return refused(words!(
+                "The backup has unknown addresses",
+                "O backup tem endereços desconhecidos"
+            ));
         }
         if addresses(&needed).any(|a| !memory.contains_key(&a)) {
-            return refused("O backup está incompleto");
+            return refused(words!("The backup is incomplete", "O backup está incompleto"));
         }
         let problem = content["problem"].as_str().map(str::to_owned);
         Ok(Backup {

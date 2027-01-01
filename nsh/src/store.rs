@@ -10,11 +10,13 @@ use aymur_core::{
     Error, Result,
     backup::{Entry, Store as Folder},
     desk::{Desk, Done},
+    lang::{self, Lang, Words},
     link::{Mouse, Simulator},
     ops::Light,
     panel::{self, LightEdit},
     sample::Sample,
     state::{Level, Profile, State},
+    words,
 };
 use nsh_core::prelude::*;
 
@@ -40,10 +42,10 @@ pub enum Phase {
         change: Option<Change>,
         backup: Option<String>,
     },
-    Blocked(String),
+    Blocked(Words),
     Trouble {
-        title: &'static str,
-        detail: String,
+        title: Words,
+        detail: Words,
     },
 }
 
@@ -56,23 +58,32 @@ pub enum Ask {
 /// What covers the bottom of the window for a moment, over the phase.
 #[derive(Clone, Debug, PartialEq)]
 pub enum Over {
-    Busy { title: &'static str, detail: &'static str },
+    Busy {
+        title: Words,
+        detail: Words,
+        /// It writes: the cable has to stay.
+        careful: bool,
+    },
     Ask(Ask, Vec<Entry>),
-    Said { title: String, detail: String },
+    Said {
+        title: Words,
+        detail: Words,
+    },
     Kept,
 }
 
 /// A write that was checked and still has to survive a replug.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Proof {
-    pub title: &'static str,
-    pub note: String,
+    pub title: Words,
+    pub note: Words,
     pub after: Option<String>,
 }
 
 /// `Copy`: closures capture it as they do a signal.
 #[derive(Clone, Copy)]
 pub struct Store {
+    pub lang: Signal<Lang>,
     pub mouse: Signal<Option<State>>,
     pub tab: Signal<usize>,
     /// The level being changed.
@@ -103,7 +114,7 @@ pub fn give(desk: Desk) {
     *GIVEN.lock().unwrap_or_else(PoisonError::into_inner) = Some(desk);
 }
 
-fn asked(name: &str) -> Option<String> {
+fn asked(name: &'static str) -> Option<String> {
     let given = ASKED.lock().unwrap_or_else(PoisonError::into_inner).get(name).cloned();
     given.or_else(|| std::env::var(name).ok())
 }
@@ -130,7 +141,10 @@ fn desk() -> Desk {
     if let Some(address) = asked("AYMUR_SIM") {
         let connect = move || match address.parse() {
             Ok(address) => Simulator::connect(address),
-            Err(_) => Err(Error::Refused(format!("AYMUR_SIM inválido: {address}"))),
+            Err(_) => Err(Error::Refused(words!(
+                "Invalid AYMUR_SIM: {address}",
+                "AYMUR_SIM inválido: {address}"
+            ))),
         };
         return Desk {
             connect: Box::new(connect),
@@ -143,6 +157,32 @@ fn desk() -> Desk {
     }
 }
 
+/// Where the chosen language is kept.
+fn language_file() -> PathBuf {
+    let home = || std::env::var_os("HOME").map(PathBuf::from).unwrap_or_default();
+    let config = || std::env::var_os("XDG_CONFIG_HOME").filter(|dir| !dir.is_empty());
+    asked("AYMUR_CONFIG")
+        .map(PathBuf::from)
+        .unwrap_or_else(|| {
+            config()
+                .map_or_else(|| home().join(".config"), PathBuf::from)
+                .join("aymur")
+        })
+        .join("language")
+}
+
+fn language() -> Lang {
+    let system = ["LC_ALL", "LC_MESSAGES", "LANG"]
+        .into_iter()
+        .filter_map(asked)
+        .find(|code| !code.is_empty());
+    lang::choose(
+        asked("AYMUR_LANG").as_deref(),
+        lang::load(&language_file()),
+        system.as_deref(),
+    )
+}
+
 pub fn store() -> Store {
     use_context::<Store>().expect("the window provides the store")
 }
@@ -153,6 +193,7 @@ impl Store {
             .and_then(|tab| tab.parse().ok())
             .filter(|tab| *tab <= COMPARE);
         let store = Self {
+            lang: signal(language()),
             mouse: signal(None),
             tab: signal(0),
             level: signal(0),
@@ -170,6 +211,27 @@ impl Store {
         });
         store.read_to(tab);
         store
+    }
+
+    // The words, in the language of the window.
+
+    pub fn t(self, en: &'static str, pt: &'static str) -> &'static str {
+        match self.lang.get() {
+            Lang::English => en,
+            Lang::Portuguese => pt,
+        }
+    }
+
+    pub fn tr(self, words: &Words) -> String {
+        words.get(self.lang.get()).to_owned()
+    }
+
+    /// Only the screen changes: it can be done at any time, also during a write.
+    pub fn speak(self, lang: Lang) {
+        self.lang.set(lang);
+        if let Err(error) = lang::save(&language_file(), lang) {
+            log::error!("the language was not saved: {error}");
+        }
     }
 
     // What the screens show.
@@ -299,7 +361,7 @@ impl Store {
                     Ok(Ok(answer)) => done(answer),
                     Ok(Err(error)) => self.fail(error),
                     Err(error) => self.fail(Error::Partial {
-                        message: error.to_string(),
+                        message: words!("The task failed: {error}", "A tarefa falhou: {error}"),
                         backup: None,
                     }),
                 }
@@ -307,15 +369,16 @@ impl Store {
         });
     }
 
-    fn busy(self, title: &'static str, detail: &'static str) {
-        self.over.set(Some(Over::Busy { title, detail }));
+    fn busy(self, title: Words, detail: Words) {
+        self.over.set(Some(Over::Busy {
+            title,
+            detail,
+            careful: false,
+        }));
     }
 
-    fn say(self, title: impl Into<String>, detail: impl Into<String>) {
-        self.over.set(Some(Over::Said {
-            title: title.into(),
-            detail: detail.into(),
-        }));
+    fn say(self, title: Words, detail: Words) {
+        self.over.set(Some(Over::Said { title, detail }));
     }
 
     pub fn read(self) {
@@ -337,15 +400,18 @@ impl Store {
         });
     }
 
-    fn done(self, done: Done, title: &'static str) {
+    fn done(self, done: Done, title: Words) {
         self.mouse.set(Some(done.state));
         self.rest(None);
         if done.unchanged {
-            self.say("O mouse já estava assim", "Nenhum valor precisou mudar.");
+            self.say(
+                words!("The mouse was already like this", "O mouse já estava assim"),
+                words!("No value had to change.", "Nenhum valor precisou mudar."),
+            );
         } else {
             self.proof.set(Some(Proof {
                 title,
-                note: done.warnings.join(" "),
+                note: Words::join(done.warnings, ". "),
                 after: done.after,
             }));
         }
@@ -366,14 +432,19 @@ impl Store {
             Change::Dpi(dpi) => desk.set_dpi(profile, level, dpi),
             Change::Light(light) => desk.set_light(profile, &light),
         };
-        self.run(work, move |done| self.done(done, "Gravado e conferido"));
+        self.run(work, move |done| {
+            self.done(done, words!("Written and checked", "Gravado e conferido"))
+        });
     }
 
     pub fn prove(self) {
         let Some(after) = self.proof.with(|proof| proof.as_ref()?.after.clone()) else {
             return;
         };
-        self.busy("Comparando", "Lendo o mouse.");
+        self.busy(
+            words!("Comparing", "Comparando"),
+            words!("Reading the mouse.", "Lendo o mouse."),
+        );
         self.run(
             move |desk| desk.compare(&after),
             move |differences| {
@@ -382,9 +453,10 @@ impl Store {
                     self.over.set(Some(Over::Kept));
                 } else {
                     self.over.set(None);
-                    let detail = format!("Diferente: {}.", panel::differences_text(&differences));
+                    let detail =
+                        words!("Different: ", "Diferente: ") + panel::differences_text(&differences) + Words::same(".");
                     self.phase.set(Phase::Trouble {
-                        title: "A mudança não ficou no mouse",
+                        title: words!("The change did not stay in the mouse", "A mudança não ficou no mouse"),
                         detail,
                     });
                 }
@@ -393,19 +465,31 @@ impl Store {
     }
 
     pub fn back_up(self) {
-        self.busy("Salvando backup", "Leva alguns segundos.");
+        self.busy(
+            words!("Saving a backup", "Salvando backup"),
+            words!("It takes a few seconds.", "Leva alguns segundos."),
+        );
         self.run(Desk::backup, move |problem| match problem {
-            None => self.say("Backup salvo", ""),
-            Some(problem) => self.say("Backup salvo, mas não dá para restaurar", problem),
+            None => self.say(words!("Backup saved", "Backup salvo"), Words::default()),
+            Some(problem) => self.say(
+                words!(
+                    "Backup saved, but it cannot be restored",
+                    "Backup salvo, mas não dá para restaurar"
+                ),
+                problem,
+            ),
         });
     }
 
     pub fn ask_backup(self, ask: Ask) {
-        self.busy("Lendo os backups", "");
+        self.busy(words!("Reading the backups", "Lendo os backups"), Words::default());
         self.run(Desk::backups, move |mut entries| {
             entries.retain(|entry| entry.restorable || ask == Ask::Compare);
             match entries.first() {
-                None => self.say("Nenhum backup disponível", ""),
+                None => self.say(
+                    words!("No backup available", "Nenhum backup disponível"),
+                    Words::default(),
+                ),
                 Some(first) => {
                     self.file.set(first.file.clone());
                     self.over.set(Some(Over::Ask(ask, entries)));
@@ -417,16 +501,22 @@ impl Store {
     pub fn answer(self, ask: Ask) {
         let file = self.file.get();
         match ask {
-            Ask::Restore => self.restore(file, "Backup restaurado e conferido"),
+            Ask::Restore => self.restore(
+                file,
+                words!("Backup restored and checked", "Backup restaurado e conferido"),
+            ),
             Ask::Compare => {
-                self.busy("Comparando com o backup", "Lendo o mouse.");
+                self.busy(
+                    words!("Comparing with the backup", "Comparando com o backup"),
+                    words!("Reading the mouse.", "Lendo o mouse."),
+                );
                 self.run(
                     move |desk| desk.compare(&file),
                     move |differences| match differences.is_empty() {
-                        true => self.say("Igual ao backup", ""),
+                        true => self.say(words!("Same as the backup", "Igual ao backup"), Words::default()),
                         false => self.say(
-                            "Diferente do backup",
-                            format!("{}.", panel::differences_text(&differences)),
+                            words!("Different from the backup", "Diferente do backup"),
+                            panel::differences_text(&differences) + Words::same("."),
                         ),
                     },
                 );
@@ -434,36 +524,49 @@ impl Store {
         }
     }
 
-    pub fn restore(self, file: String, title: &'static str) {
+    pub fn restore(self, file: String, title: Words) {
         self.tab.set(self.active());
         self.proof.set(None);
-        self.busy("Não desconecte o cabo", "Restaurando os cinco perfis.");
+        self.over.set(Some(Over::Busy {
+            title: words!("Do not unplug the cable", "Não desconecte o cabo"),
+            detail: words!("Restoring the five profiles.", "Restaurando os cinco perfis."),
+            careful: true,
+        }));
         self.run(move |desk| desk.restore(&file), move |done| self.done(done, title));
     }
 
     fn fail(self, error: Error) {
         let change = self.change();
         self.over.set(None);
-        let message = error.to_string();
+        let message = error.words();
         self.phase.set(match error {
             // Between unplugging and plugging, the proof waits.
             Error::Missing if self.proof.with(Option::is_some) => {
-                return self.say("Mouse não encontrado", "Reconecte o cabo e compare de novo.");
+                return self.say(
+                    words!("Mouse not found", "Mouse não encontrado"),
+                    words!(
+                        "Plug the cable back in and compare again.",
+                        "Reconecte o cabo e compare de novo."
+                    ),
+                );
             }
             Error::Missing => Phase::NoMouse,
             Error::Permission => Phase::NoAccess,
             Error::Partial { backup, .. } => Phase::Broken { change, backup },
             Error::Refused(_) => Phase::Blocked(message),
             Error::Busy => Phase::Trouble {
-                title: "O mouse está em uso por outro programa",
-                detail: "Feche-o e leia de novo.".into(),
+                title: words!(
+                    "Another program is using the mouse",
+                    "O mouse está em uso por outro programa"
+                ),
+                detail: words!("Close it and read again.", "Feche-o e leia de novo."),
             },
             Error::Stale => Phase::Trouble {
-                title: "O mouse mudou desde a leitura",
-                detail: "Leia de novo antes de gravar.".into(),
+                title: words!("The mouse changed since the reading", "O mouse mudou desde a leitura"),
+                detail: words!("Read again before writing.", "Leia de novo antes de gravar."),
             },
             Error::Io(_) => Phase::Trouble {
-                title: "A operação falhou",
+                title: words!("The operation failed", "A operação falhou"),
                 detail: message,
             },
         });

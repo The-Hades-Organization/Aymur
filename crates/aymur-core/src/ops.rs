@@ -2,7 +2,9 @@ use crate::{
     Error, Result,
     backup::Store,
     device::{Session, Transport, with_session},
+    lang::Words,
     memory::{self, ACTIVE, Area, LIGHTS, Memory, PROFILES, addresses, buttons, check, cut, dpi_code, level_address},
+    words,
 };
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -49,7 +51,7 @@ pub struct Restored {
     pub before: Option<String>,
     pub after: Option<String>,
     pub written: usize,
-    pub warnings: Vec<String>,
+    pub warnings: Vec<Words>,
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -97,7 +99,7 @@ fn write_checked(
     writes: &[(u16, Vec<u8>)],
     commit: u8,
 ) -> Result<Written> {
-    let partial = |message: String| Error::Partial {
+    let partial = |message: Words| Error::Partial {
         message,
         backup: Some(file.clone()),
     };
@@ -114,14 +116,27 @@ fn write_checked(
         session.commit(commit)?;
         read_areas(session, &memory::settings())
     };
-    let after = write().map_err(|e| partial(format!("A gravação pode ter parado no meio. {e}")))?;
+    let after = write().map_err(|e| {
+        partial(
+            words!(
+                "The write may have stopped midway. ",
+                "A gravação pode ter parado no meio. "
+            ) + e.words(),
+        )
+    })?;
     if let Some((address, _)) = after.iter().find(|(a, v)| wanted[*a] != **v) {
         let asked = writes
             .iter()
             .any(|(start, data)| (*start..).take(data.len()).any(|a| a == *address));
         return Err(partial(match asked {
-            true => format!("O mouse não ficou como pedido ({address:#06x})"),
-            false => format!("O pedido foi gravado, mas outra configuração mudou ({address:#06x})"),
+            true => words!(
+                "The mouse is not as asked ({address:#06x})",
+                "O mouse não ficou como pedido ({address:#06x})"
+            ),
+            false => words!(
+                "What was asked was written, but another setting changed ({address:#06x})",
+                "O pedido foi gravado, mas outra configuração mudou ({address:#06x})"
+            ),
         }));
     }
     let saved = store.save("depois", &after, None).ok();
@@ -136,9 +151,17 @@ fn write_checked(
 /// Checks the request without opening the mouse, and answers the code of the DPI.
 pub fn check_dpi(profile: u8, level: u8, dpi: u16) -> Result<[u8; 2]> {
     if profile > 4 || level > 4 {
-        return Err(Error::Refused("Perfil ou nível inexistente".into()));
+        return Err(Error::Refused(words!(
+            "No such profile or level",
+            "Perfil ou nível inexistente"
+        )));
     }
-    dpi_code(dpi).ok_or_else(|| Error::Refused("DPI inválido: use 100 a 4300, ou 7200".into()))
+    dpi_code(dpi).ok_or_else(|| {
+        Error::Refused(words!(
+            "Invalid DPI: use 100 to 4300, or 7200",
+            "DPI inválido: use 100 a 4300, ou 7200"
+        ))
+    })
 }
 
 /// `profile` and `level` from 0. `profile` is the one the screen shows as active.
@@ -155,7 +178,10 @@ pub fn set_dpi(transport: &mut dyn Transport, store: &Store, profile: u8, level:
 
 pub fn set_light(transport: &mut dyn Transport, store: &Store, profile: u8, light: &Light) -> Result<Written> {
     if profile > 4 || light.brightness.is_some_and(|b| !(1..=3).contains(&b)) {
-        return Err(Error::Refused("Perfil inexistente ou brilho fora de 1 a 3".into()));
+        return Err(Error::Refused(words!(
+            "No such profile, or brightness not from 1 to 3",
+            "Perfil inexistente ou brilho fora de 1 a 3"
+        )));
     }
     with_session(transport, |s| {
         let state = state_for_write(s, store, profile)?;
@@ -170,7 +196,7 @@ pub fn set_light(transport: &mut dyn Transport, store: &Store, profile: u8, ligh
 }
 
 /// The file and, if it cannot be restored, why.
-pub fn full_backup(transport: &mut dyn Transport, store: &Store) -> Result<(String, Option<String>)> {
+pub fn full_backup(transport: &mut dyn Transport, store: &Store) -> Result<(String, Option<Words>)> {
     with_session(transport, |s| {
         let mut state = read_areas(s, &memory::settings())?;
         let unstable = read_areas(s, &memory::settings())? != state;
@@ -181,9 +207,12 @@ pub fn full_backup(transport: &mut dyn Transport, store: &Store) -> Result<(Stri
             state.extend(one);
         }
         let problem = if unstable {
-            Some("Duas leituras seguidas deram valores diferentes".to_owned())
+            Some(words!(
+                "Two readings in a row gave different values",
+                "Duas leituras seguidas deram valores diferentes"
+            ))
         } else {
-            check(&state).err().map(|e| e.to_string())
+            check(&state).err().map(|e| e.words())
         };
         Ok((store.save("completo", &state, problem.clone())?, problem))
     })
@@ -228,10 +257,18 @@ fn restore_groups() -> [Group; 4] {
 pub fn restore(transport: &mut dyn Transport, store: &Store, file: &str) -> Result<Restored> {
     let backup = store.load(file)?;
     if !backup.restorable {
-        let why = backup
-            .problem
-            .unwrap_or_else(|| "não está marcado como restaurável".into());
-        return Err(Error::Refused(format!("Este backup não pode ser restaurado: {why}")));
+        // The file keeps the reason in one language only.
+        let why = match (check(&backup.memory), backup.problem) {
+            (Err(error), _) => error.words(),
+            (_, Some(problem)) => Words::same(problem),
+            _ => words!("it is not marked as restorable", "não está marcado como restaurável"),
+        };
+        return Err(Error::Refused(
+            words!(
+                "This backup cannot be restored: ",
+                "Este backup não pode ser restaurado: "
+            ) + why,
+        ));
     }
     let wanted = backup.memory;
     check(&wanted)?;
@@ -241,15 +278,26 @@ pub fn restore(transport: &mut dyn Transport, store: &Store, file: &str) -> Resu
         for area in memory::settings() {
             match read_areas(s, &[area]) {
                 Ok(part) => now.extend(part),
-                Err(e) => warnings.push(format!("Não consegui ler {:#06x} antes de restaurar: {e}", area.1)),
+                Err(e) => {
+                    let start = area.1;
+                    warnings.push(
+                        words!(
+                            "{start:#06x} could not be read before restoring: ",
+                            "Não consegui ler {start:#06x} antes de restaurar: "
+                        ) + e.words(),
+                    );
+                }
             }
         }
         let before = store.save("antes-restore", &now, None).ok();
         if before.is_none() {
-            warnings.push("Não consegui salvar o estado anterior".into());
+            warnings.push(words!(
+                "The previous state could not be saved",
+                "Não consegui salvar o estado anterior"
+            ));
         }
-        let partial = |why: String| Error::Partial {
-            message: format!("A restauração não terminou. {why}"),
+        let partial = |why: Words| Error::Partial {
+            message: words!("The restore did not finish. ", "A restauração não terminou. ") + why,
             backup: Some(file.to_owned()),
         };
         let mut count = 0;
@@ -275,9 +323,10 @@ pub fn restore(transport: &mut dyn Transport, store: &Store, file: &str) -> Resu
             }
             read_areas(s, &memory::settings())
         };
-        let after = write().map_err(|e| partial(e.to_string()))?;
+        let after = write().map_err(|e| partial(e.words()))?;
         if let Some(address) = targets.iter().find(|a| after.get(a) != wanted.get(a)) {
-            return Err(partial(format!(
+            return Err(partial(words!(
+                "Address {address:#06x} did not go back to the value of the backup",
                 "O endereço {address:#06x} não voltou ao valor do backup"
             )));
         }

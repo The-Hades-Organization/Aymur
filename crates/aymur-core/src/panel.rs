@@ -1,8 +1,10 @@
 //! The choices the screen offers. The screen asks, and shows the answer.
 
 use crate::{
+    lang::Words,
     ops::{Difference, Light, Mode},
     state::{Level, place},
+    words,
 };
 
 /// Every DPI that can be written.
@@ -93,53 +95,59 @@ pub fn level_text(level: &Level) -> String {
     format!("{}{}", if level.exact { "" } else { "~" }, level.dpi)
 }
 
-pub fn mode_name(mode: Option<Mode>) -> &'static str {
+pub fn mode_name(mode: Option<Mode>) -> Words {
     match mode {
-        Some(Mode::Fixed) => "Fixo",
-        Some(Mode::Breathing) => "Respirando",
-        Some(Mode::Rainbow) => "Arco-íris",
-        Some(Mode::Wave) => "Onda",
-        Some(Mode::Off) => "Desligado",
-        None => "Desconhecido",
+        Some(Mode::Fixed) => words!("Fixed", "Fixo"),
+        Some(Mode::Breathing) => words!("Breathing", "Respirando"),
+        Some(Mode::Rainbow) => words!("Rainbow", "Arco-íris"),
+        Some(Mode::Wave) => words!("Wave", "Onda"),
+        Some(Mode::Off) => words!("Off", "Desligado"),
+        None => words!("Unknown", "Desconhecido"),
     }
 }
 
-pub fn light_text(light: &Light) -> String {
+pub fn light_text(light: &Light) -> Words {
+    let color = hex(light.color);
     match light.mode {
-        Some(Mode::Fixed) => format!("{} fixa", hex(light.color)),
-        Some(Mode::Breathing) => format!("{} respirando", hex(light.color)),
-        Some(Mode::Rainbow) => "arco-íris".into(),
-        Some(Mode::Wave) => "onda".into(),
-        Some(Mode::Off) => "desligada".into(),
-        None => "modo desconhecido".into(),
+        Some(Mode::Fixed) => words!("{color} fixed", "{color} fixa"),
+        Some(Mode::Breathing) => words!("{color} breathing", "{color} respirando"),
+        Some(Mode::Rainbow) => words!("rainbow", "arco-íris"),
+        Some(Mode::Wave) => words!("wave", "onda"),
+        Some(Mode::Off) => words!("off", "desligada"),
+        None => words!("unknown mode", "modo desconhecido"),
     }
 }
 
-/// `2027-01-01T19:17:41` as people here write it.
-pub fn when_text(when: &str) -> String {
+/// `2027-01-01T19:17:41` as each language writes it.
+pub fn when_text(when: &str) -> Words {
     let parts: Vec<&str> = when.split(['-', 'T', ':']).collect();
     match parts.as_slice() {
-        [year, month, day, hour, minute, _] => format!("{day}/{month}/{year}, {hour}:{minute}"),
-        _ => when.into(),
+        [year, month, day, hour, minute, _] => words!(
+            "{year}-{month}-{day}, {hour}:{minute}",
+            "{day}/{month}/{year}, {hour}:{minute}"
+        ),
+        _ => Words::same(when),
     }
 }
 
-pub fn kind_text(kind: &str) -> &str {
+/// The kinds are part of the names of the files, in the format of `m602-dpi`.
+pub fn kind_text(kind: &str) -> Words {
     match kind {
-        "antes-set" => "antes de gravar",
-        "antes-restore" => "antes de restaurar",
-        "depois" => "depois de gravar",
-        other => other,
+        "completo" => words!("full", "completo"),
+        "antes-set" => words!("before writing", "antes de gravar"),
+        "antes-restore" => words!("before restoring", "antes de restaurar"),
+        "depois" => words!("after writing", "depois de gravar"),
+        other => Words::same(other),
     }
 }
 
 /// Which settings differ, without repeating a name.
-pub fn differences_text(differences: &[Difference]) -> String {
-    let mut names: Vec<String> = vec![];
+pub fn differences_text(differences: &[Difference]) -> Words {
+    let mut names: Vec<Words> = vec![];
     for name in differences.iter().map(|difference| place(difference.address)) {
         if !names.contains(&name) {
             names.push(name);
         }
     }
-    names.join("; ")
+    Words::join(names, "; ")
 }

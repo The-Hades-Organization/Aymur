@@ -46,7 +46,7 @@ fn draw(store: Store, number: usize, width: f32) -> Painter {
     if end < RULER_X + 100.0 {
         return p;
     }
-    p = names(ruler(p, end));
+    p = names(store, ruler(p, end));
     if own {
         p = link(p, store, end);
     }
@@ -76,17 +76,17 @@ fn ruler(mut p: Painter, end: f32) -> Painter {
     p
 }
 
-fn names(mut p: Painter) -> Painter {
+fn names(store: Store, mut p: Painter) -> Painter {
     // Name, where the line touches the mouse, height of the name.
-    const WEST: [(&str, f32, f32, f32); 3] = [
-        ("Esquerdo", 42.0, 66.0, 66.0),
-        ("Lateral da frente", 9.0, 105.0, 105.0),
-        ("Lateral de trás", 9.0, 145.0, 145.0),
+    const WEST: [((&str, &str), f32, f32, f32); 3] = [
+        (("Left", "Esquerdo"), 42.0, 66.0, 66.0),
+        (("Side, front", "Lateral da frente"), 9.0, 105.0, 105.0),
+        (("Side, rear", "Lateral de trás"), 9.0, 145.0, 145.0),
     ];
-    const EAST: [(&str, f32, f32, f32); 3] = [
-        ("Direito", 100.0, 60.0, 60.0),
-        ("Rodinha", 78.0, 84.0, 84.0),
-        ("Botão da luz", 78.0, 147.0, 147.0),
+    const EAST: [((&str, &str), f32, f32, f32); 3] = [
+        (("Right", "Direito"), 100.0, 60.0, 60.0),
+        (("Wheel", "Rodinha"), 78.0, 84.0, 84.0),
+        (("Light button", "Botão da luz"), 78.0, 147.0, 147.0),
     ];
     p = p
         .stroke_color(color(paint("line")))
@@ -97,13 +97,13 @@ fn names(mut p: Painter) -> Painter {
         (CanvasTextAlign::Left, EAST, LEFT + 148.0),
     ] {
         let gap = if edge < LEFT { -5.0 } else { 5.0 };
-        for (name, x, y, at) in names {
+        for ((en, pt), x, y, at) in names {
             p = p
                 .begin_path()
                 .move_to(edge, TOP + at)
                 .line_to(LEFT + x, TOP + y)
                 .stroke();
-            p = p.text_align(side).fill_text(name, edge + gap, TOP + at);
+            p = p.text_align(side).fill_text(store.t(en, pt), edge + gap, TOP + at);
         }
     }
     p.begin_path()
