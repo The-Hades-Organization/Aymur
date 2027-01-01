@@ -1,0 +1,40 @@
+name: Bug report
+description: The app, the installer or the mouse does not behave as documented.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Security problems go through SECURITY.md, not here. Issues are welcome in English or Portuguese.
+  - type: textarea
+    id: repro
+    attributes:
+      label: Steps
+      description: What you did, one step per line.
+    validations:
+      required: true
+  - type: textarea
+    id: got
+    attributes:
+      label: What happened
+      description: The message on the screen or in the terminal, and what the mouse did.
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What you expected
+    validations:
+      required: true
+  - type: input
+    id: mouse
+    attributes:
+      label: Mouse
+      description: The model on the label, and the output of `lsusb -d 04d9:fc38`.
+    validations:
+      required: true
+  - type: input
+    id: environment
+    attributes:
+      label: Environment
+      description: Distribution, desktop (Wayland or X11) and the commit you installed.

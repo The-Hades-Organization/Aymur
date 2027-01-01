@@ -1,0 +1,16 @@
+name: Feature request
+description: Propose a new capability, a change in behavior or another mouse.
+labels: [enhancement]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem
+      description: What you are trying to do with your mouse, and why the app does not cover it today.
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposal
+      description: The behavior you have in mind, if any. For another mouse, add its model and USB id (`lsusb`).
