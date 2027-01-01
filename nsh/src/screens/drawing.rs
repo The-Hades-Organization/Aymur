@@ -121,7 +121,7 @@ fn link(p: Painter, store: Store, end: f32) -> Painter {
     let line = |p: Painter, from: f32, to: f32| p.begin_path().move_to(from, RULER_Y).line_to(to, RULER_Y).stroke();
     let p = p
         .save()
-        .stroke_color(color(paint("primary")))
+        .stroke_color(color(paint("brand")))
         .line_width(4.0)
         .line_cap(LineCap::Butt);
     let p = match phase {
@@ -134,7 +134,7 @@ fn link(p: Painter, store: Store, end: f32) -> Painter {
         _ => line(p, start, value),
     };
     p.restore()
-        .fill_color(color(paint("primary")))
+        .fill_color(color(paint("foreground")))
         .font("700 13px Commissioner")
         .text_align(CanvasTextAlign::Left)
         .text_baseline(CanvasTextBaseline::Middle)
@@ -173,7 +173,7 @@ fn mouse(p: Painter, store: Store, number: usize, own: bool) -> Painter {
     p.fill_color(paper)
         .fill_path(&button, FillRule::NonZero)
         .line_width(if own { 2.6 } else { 1.6 })
-        .stroke_color(if own { color(paint("primary")) } else { ink })
+        .stroke_color(if own { color(paint("brand")) } else { ink })
         .stroke_path(&button)
         .restore()
 }

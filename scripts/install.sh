@@ -8,29 +8,31 @@ bin="$HOME/.local/bin"
 share="${XDG_DATA_HOME:-$HOME/.local/share}"
 entry="$share/applications/dev.hades.aymur.desktop"
 icon="$share/icons/hicolor/scalable/apps/dev.hades.aymur.svg"
+small="$share/icons/hicolor/16x16/apps/dev.hades.aymur.svg"
 
 [ "$(id -u)" -ne 0 ] || { echo "Rode sem sudo: a instalação é só para o seu usuário." >&2; exit 1; }
 
 if [ "${1:-}" = --remove ]; then
-  rm -f "$bin/aymur" "$entry" "$icon"
+  rm -f "$bin/aymur" "$entry" "$icon" "$small"
   echo "Aymur removido. Os backups continuam em ~/m602-dpi-backups."
   exit
 fi
 
 (cd "$root/nsh" && cargo build --release --locked)
 install -Dm755 "${CARGO_TARGET_DIR:-$root/nsh/target}/release/aymur" "$bin/aymur"
-install -Dm644 "$root/nsh/assets/icon.svg" "$icon"
+install -Dm644 "$root/assets/icon.svg" "$icon"
+install -Dm644 "$root/assets/icon-16.svg" "$small"
 mkdir -p "$(dirname "$entry")"
 # The menu may not know the PATH of the terminal, so it gets the whole path.
 cat > "$entry" <<END
 [Desktop Entry]
 Type=Application
 Name=Aymur
-Comment=DPI e luzes do mouse M602-RGB
+Comment=Suporte ao mouse Redragon Griffin
 Exec="$bin/aymur"
 Icon=dev.hades.aymur
 Categories=Settings;HardwareSettings;
-Keywords=mouse;dpi;rgb;luz;
+Keywords=mouse;redragon;griffin;m602;dpi;rgb;luz;
 StartupWMClass=dev.hades.aymur
 END
 

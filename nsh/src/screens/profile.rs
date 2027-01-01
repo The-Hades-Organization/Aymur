@@ -193,5 +193,5 @@ fn ruler(store: Store) -> impl IntoElement {
         .h(px(30.0))
         .track_style(|s| s.h(px(30.0)).bg(transparent_black()))
         .range_style(|s| s.bg(transparent_black()))
-        .thumb_style(|s| s.w(px(18.0)).h(px(28.0)).rounded(px(5.0)).bg(|| paint("primary")))
+        .thumb_style(|s| s.w(px(18.0)).h(px(28.0)).rounded(px(5.0)).bg(|| paint("brand")))
 }

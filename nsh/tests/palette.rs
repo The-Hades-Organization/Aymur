@@ -31,7 +31,8 @@ fn both_themes_can_be_read() {
         ("primary", &["background", "accent", "popover", "pending"]),
         ("primary-foreground", &["primary"]),
     ];
-    const LINES: [(&str, &[&str]); 4] = [
+    const LINES: [(&str, &[&str]); 5] = [
+        ("brand", &["background"]),
         ("danger-line", &["danger", "background"]),
         ("line", &["background"]),
         ("input", &["card"]),
@@ -60,4 +61,24 @@ fn both_themes_can_be_read() {
         names(themes[1]),
         "a color is missing in one of the themes"
     );
+}
+
+/// The window and the banner are the same thing seen in two places.
+#[test]
+fn the_colors_are_those_of_the_banner() {
+    let banner = include_str!("../../assets/banner.svg");
+    let (light, dark) = banner.split_once("@media").expect("the banner has a dark version");
+    let json: Value = serde_json::from_str(BUILT_IN).unwrap();
+    for (theme, css) in [("light", light), ("dark", dark)] {
+        for (token, rule) in [
+            ("background", ".bg{fill:"),
+            ("foreground", ".ink{fill:"),
+            ("muted-foreground", ".mute{fill:"),
+            ("brand", ".brand{fill:"),
+            ("border", ".edge{fill:none;stroke:"),
+        ] {
+            let at = css.find(rule).expect("a rule of the banner") + rule.len();
+            assert_eq!(json["cssVars"][theme][token], css[at..at + 7], "{token}, {theme}");
+        }
+    }
 }

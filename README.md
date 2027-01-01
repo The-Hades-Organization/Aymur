@@ -1,6 +1,10 @@
+<p align="center">
+  <img src="assets/banner.svg" alt="Aymur: suporte ao mouse Redragon Griffin no Linux. Ajuste o DPI, a cor e a luz do M602-RGB, com backup." width="100%">
+</p>
+
 # Aymur
 
-Configura o mouse Redragon M602-RGB (USB `04d9:fc38`) no Linux: DPI, cor, brilho e modo da luz, com backup e restauração. Aplicativo de computador em Rust, em português.
+Suporte ao mouse Redragon Griffin (M602-RGB, USB `04d9:fc38`) no Linux: ajuste DPI, cor, brilho e modo da luz, com backup e restauração. Aplicativo de computador em Rust, em português.
 
 O nome é o de uma das duas clavas que Kothar, o artesão divino de Ugarit, faz e batiza para Baal: a que vence o mar. É uma ferramenta ajustada para quem a usa.
 
@@ -59,4 +63,4 @@ cd nsh && cargo test   # interface, sem abrir janela, e contraste das cores
 - O DPI é estimado pela escala dos códigos de fábrica; não foi medido.
 - Só este modelo. Outros da mesma família têm endereços parecidos, e o Aymur não os abre.
 
-Sem vínculo com a fabricante. Fonte: Commissioner, licença OFL (`nsh/assets/fonts/OFL.txt`).
+Sem vínculo com a fabricante. Fontes: Commissioner, no app (`nsh/assets/fonts/OFL.txt`), e Marcellus SC, no nome do banner, ambas com licença OFL.

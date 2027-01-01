@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-labelledby="t d">
+  <title id="t">Aymur</title>
+  <desc id="d">Um mouse cujo cabo é a haste de uma clava, com uma aleta de cada lado.</desc>
+  <style>.bg{fill:#CFE4E8}.edge{fill:none;stroke:#A6C9D1;stroke-width:2}.ink{fill:#0E2B35}.gap{fill:none;stroke:#CFE4E8;stroke-width:14}.brand{fill:#B06900}.mute{fill:#2F5561}@media (prefers-color-scheme: dark){.bg{fill:#0B222A}.edge{fill:none;stroke:#1F4450;stroke-width:2}.ink{fill:#D3E8EC}.gap{fill:none;stroke:#0B222A;stroke-width:14}.brand{fill:#F0AA2A}.mute{fill:#93B7C0}}</style>
+  <rect class="bg" width="512" height="512" rx="112"/>
+  <rect class="edge" x="1" y="1" width="510" height="510" rx="111"/>
+  <g transform="translate(277 250) rotate(30) scale(0.84) translate(0 -50)">
+    <path class="ink" d="M-60 0H60C96 0 110 32 113 80C115 120 120 150 120 188C120 256 74 300 0 300C-74 300 -120 256 -120 188C-120 150 -115 120 -113 80C-110 32 -96 0 -60 0Z"/>
+    <path class="ink" d="M127 78L178 132V212L130 252C133 232 134 212 134 188C134 150 130 120 127 78Z"/><path class="ink" transform="scale(-1 1)" d="M127 78L178 132V212L130 252C133 232 134 212 134 188C134 150 130 120 127 78Z"/>
+    <path class="gap" d="M-126 142Q0 174 126 142"/>
+    <path class="bg" d="M-36 -2V94A36 36 0 0 0 36 94V-2Z"/>
+    <path class="ink" d="M-20 12L-34 -168Q-35 -184 -19 -184H19Q35 -184 34 -168L20 12Z"/>
+    <path class="gap" d="M-50 -132H50"/>
+    <path class="brand" d="M-21 53A21 21 0 0 1 21 53V93A21 21 0 0 1 -21 93Z"/>
+  </g>
+</svg>
